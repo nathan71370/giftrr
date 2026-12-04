@@ -30,3 +30,14 @@ test('export : toute la base, en pièce jointe datée', async () => {
   assert.equal(res.body.people.length, 1);
   assert.deepEqual(res.body.gifts, []);
 });
+
+test('messages : en anglais par défaut, en français si le client le demande', async () => {
+  const r = rig();
+  const en = await r.post('/api/people', {}, { 'accept-language': 'en-GB,en;q=0.9' });
+  assert.equal(en.status, 400);
+  assert.equal(en.body.message, 'Give this person a name.');
+  const none = await r.app.request('/api/gifts/9', { method: 'DELETE' });
+  assert.equal(((await none.json()) as { message: string }).message, 'This gift no longer exists.');
+  const fr = await r.post('/api/people', {}, { 'accept-language': 'fr-FR,fr;q=0.9,en;q=0.8' });
+  assert.equal(fr.body.message, 'Donne un prénom à cette personne.');
+});

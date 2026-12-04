@@ -31,7 +31,7 @@ const g = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'x', stat
 
 test('buildPrompt : la personne, ses goûts, son historique noté, rien des autres', () => {
   const gifts = [g({ title: 'Sac à dos', rating: 9 }), g({ id: 2, title: 'Perceuse', personIds: [2] }), g({ id: 3, title: 'Théière', status: 'idea', occasion: null, year: null }), g({ id: 4, title: 'Week-end', personIds: [1, 2], rating: 6 })];
-  const { system, user } = buildPrompt({ personId: 1, occasion: 'birthday', budget: 50, hint: 'quelque chose pour la maison' }, { people: [camille, papa], gifts, today: '2026-12-04' });
+  const { system, user } = buildPrompt({ personId: 1, occasion: 'birthday', budget: 50, hint: 'quelque chose pour la maison' }, { people: [camille, papa], gifts, today: '2026-12-04' }, 'fr');
   assert.match(user, /Camille, 30 ans/);
   assert.match(user, /compagne/);
   assert.match(user, /thé, randonnée/);
@@ -43,6 +43,20 @@ test('buildPrompt : la personne, ses goûts, son historique noté, rien des autr
   assert.match(user, /50 €/);
   assert.match(user, /pour la maison/);
   assert.match(system, /JSON/);
+  assert.match(system, /en français/);
+});
+
+test('buildPrompt : en anglais, tout le texte et la consigne de langue changent', () => {
+  const gifts = [g({ title: 'Backpack', rating: 9 }), g({ id: 4, title: 'Weekend away', personIds: [1, 2], rating: 6 }), g({ id: 3, title: 'Teapot', status: 'idea', occasion: null, year: null })];
+  const { system, user } = buildPrompt({ personId: 1, occasion: 'birthday', budget: 50 }, { people: [camille, papa], gifts, today: '2026-12-04' }, 'en');
+  assert.match(user, /Camille, turning 30 this year/);
+  assert.match(user, /Backpack, 2025, scored 9\/10/);
+  assert.match(user, /Weekend away, 2025, shared with Papa, scored 6\/10/);
+  assert.match(user, /do not suggest again:\n- Teapot/);
+  assert.match(user, /their birthday/);
+  assert.match(user, /€50/);
+  assert.match(system, /Write in English/);
+  assert.doesNotMatch(system + user, /Personne|Budget :|français/);
 });
 
 test('route : personne inconnue, IA absente, IA en panne, réponse nettoyée', async () => {

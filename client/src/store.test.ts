@@ -1,7 +1,10 @@
 import { expect, test, vi } from 'vitest';
 import { ApiError, type Api } from './api.ts';
+import { setLang } from './i18n.ts';
 import { createAppStore } from './store.ts';
 import type { Gift } from './types.ts';
+
+setLang('fr');
 
 const gift: Gift = { id: 1, personIds: [1], title: 'Sac', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: 120, place: null, note: null, rating: null, createdAt: 0 };
 const fakeApi = (over: Partial<Api>): Api => ({

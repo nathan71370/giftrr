@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
-    <meta name="description" content="Les cadeaux de la famille, année après année." />
+    <meta name="description" content="Your family's gifts, year after year." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Giftrr" />
@@ -22,6 +22,11 @@
         document.documentElement.dataset.theme = t;
         var metas = document.querySelectorAll('meta[name="theme-color"]');
         for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', t === 'dark' ? '#000000' : '#ffffff');
+        // Même calcul que src/i18n.ts : le choix gardé, sinon la langue du navigateur.
+        var l = null;
+        try { l = localStorage.getItem('giftrr-lang'); } catch (e) {}
+        if (l !== 'fr' && l !== 'en') l = /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en';
+        document.documentElement.lang = l;
       })();
     </script>
   </head>

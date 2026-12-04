@@ -1,5 +1,5 @@
 // Dates et occasions : module pur, partagé avec le client. Aucune dépendance à Node.
-import type { Gift, Occasion, Person, State } from './types.ts';
+import type { Gift, Lang, Occasion, Person, State } from './types.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -73,7 +73,7 @@ export function nextOccasion(p: Person, today: string): { occasion: Occasion; ye
 }
 
 export type UpcomingRow = { person: Person; bought: Gift[]; ideas: number };
-export type Upcoming = { key: string; kind: Occasion; date: string; year: number; days: number; title: string; age: number | null; rows: UpcomingRow[] };
+export type Upcoming = { key: string; kind: Occasion; date: string; year: number; days: number; age: number | null; rows: UpcomingRow[] };
 
 /** Fenêtre de « À venir » : d'aujourd'hui à dans 364 jours, donc jamais deux fois la même occasion annuelle. */
 export const WINDOW_DAYS = 364;
@@ -90,12 +90,12 @@ export function upcoming({ people, gifts, today }: Pick<State, 'people' | 'gifts
     const date = nextBirthday(p, today);
     if (!date) continue;
     const year = Number(date.slice(0, 4));
-    out.push({ key: `b${p.id}`, kind: 'birthday', date, year, days: daysUntil(date, today), title: `Anniversaire de ${p.name}`, age: ageAt(p, year), rows: [row(p, 'birthday', year)] });
+    out.push({ key: `b${p.id}`, kind: 'birthday', date, year, days: daysUntil(date, today), age: ageAt(p, year), rows: [row(p, 'birthday', year)] });
   }
   if (people.length) {
     const date = nextChristmas(today);
     const year = Number(date.slice(0, 4));
-    out.push({ key: 'noel', kind: 'christmas', date, year, days: daysUntil(date, today), title: 'Noël', age: null, rows: [...people].sort(byName).map((p) => row(p, 'christmas', year)) });
+    out.push({ key: 'noel', kind: 'christmas', date, year, days: daysUntil(date, today), age: null, rows: [...people].sort(byName).map((p) => row(p, 'christmas', year)) });
   }
   for (const g of gifts) {
     if (g.status !== 'bought' || g.occasion !== 'treat' || !g.date || g.date < today) continue;
@@ -103,15 +103,15 @@ export function upcoming({ people, gifts, today }: Pick<State, 'people' | 'gifts
     if (days > WINDOW_DAYS) continue;
     const who = people.filter((p) => g.personIds.includes(p.id)).sort(byName);
     if (!who.length) continue;
-    out.push({ key: `t${g.id}`, kind: 'treat', date: g.date, year: Number(g.date.slice(0, 4)), days, title: `Plaisir d'offrir pour ${listNames(who.map((p) => p.name))}`, age: null, rows: who.map((p) => row(p, 'treat', g.year!, g)) });
+    out.push({ key: `t${g.id}`, kind: 'treat', date: g.date, year: Number(g.date.slice(0, 4)), days, age: null, rows: who.map((p) => row(p, 'treat', g.year!, g)) });
   }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'fr'));
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
 }
 
-/** « Camille », « Papa et Maman », « Léa, Tom et Zoé ». */
-export function listNames(names: string[]): string {
+/** « Camille », « Papa et Maman », « Léa, Tom et Zoé » (« and » en anglais). */
+export function listNames(names: string[], lang: Lang = 'fr'): string {
   if (names.length <= 1) return names[0] ?? '';
-  return `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`;
+  return `${names.slice(0, -1).join(', ')} ${lang === 'fr' ? 'et' : 'and'} ${names[names.length - 1]}`;
 }
 
 /** Dépensé dans l'année : chaque cadeau acheté une seule fois, même commun. */

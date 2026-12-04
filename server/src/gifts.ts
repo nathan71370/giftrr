@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import type { DatabaseSync } from 'node:sqlite';
 import { body, fail, text, type Ctx } from './app.ts';
+import { MESSAGES, messagesFor, type Messages } from './messages.ts';
 import { isGiven, validDate } from './occasions.ts';
 import { allPeople } from './people.ts';
 import { OCCASIONS, type Gift, type Occasion, type Person } from './types.ts';
@@ -20,43 +21,43 @@ export const oneGift = (db: DatabaseSync, id: number): Gift | undefined => allGi
 type Draft = Omit<Gift, 'id' | 'createdAt'>;
 
 /** Fusionne la saisie avec l'existant et applique toutes les règles. Renvoie un message d'erreur, ou le cadeau prêt à écrire. */
-export function draftGift(b: Record<string, unknown>, before: Draft | undefined, people: Person[], today: string): Draft | string {
+export function draftGift(b: Record<string, unknown>, before: Draft | undefined, people: Person[], today: string, m: Messages = MESSAGES.en): Draft | string {
   const has = (k: string) => k in b;
   const title = has('title') ? text(b.title, 120) : before?.title ?? null;
-  if (!title) return 'Donne un nom à ce cadeau.';
+  if (!title) return m.giftTitle;
 
   const rawIds = has('personIds') ? b.personIds : before?.personIds;
-  if (!Array.isArray(rawIds) || rawIds.length === 0) return 'Choisis au moins une personne.';
+  if (!Array.isArray(rawIds) || rawIds.length === 0) return m.giftWho;
   const personIds = [...new Set(rawIds)] as number[];
-  if (personIds.length !== rawIds.length) return 'La même personne est choisie deux fois.';
+  if (personIds.length !== rawIds.length) return m.giftTwice;
   const who = personIds.map((id) => people.find((p) => p.id === id));
-  if (who.some((p) => !p)) return 'Une des personnes choisies n’existe plus.';
+  if (who.some((p) => !p)) return m.giftWhoGone;
 
   const status = has('status') ? b.status : before?.status ?? 'idea';
-  if (status !== 'idea' && status !== 'bought') return 'Ce cadeau est une idée ou un achat.';
+  if (status !== 'idea' && status !== 'bought') return m.giftStatus;
   const rawOccasion = has('occasion') ? b.occasion : before?.occasion ?? null;
   const occasion = rawOccasion === null || rawOccasion === '' ? null : (rawOccasion as Occasion);
-  if (occasion !== null && !OCCASIONS.includes(occasion)) return 'Cette occasion n’existe pas.';
-  if (status === 'bought' && !occasion) return 'Pour un cadeau acheté, choisis l’occasion.';
+  if (occasion !== null && !OCCASIONS.includes(occasion)) return m.giftOccasion;
+  if (status === 'bought' && !occasion) return m.giftNeedsOccasion;
 
   let year = has('year') ? b.year : before?.year ?? null;
   let date = has('date') ? b.date : before?.date ?? null;
   if (occasion === null) { year = null; date = null; }
   else if (occasion === 'treat') {
-    if (!validDate(date)) return 'Pour un plaisir d’offrir, indique la date.';
+    if (!validDate(date)) return m.giftNeedsDate;
     // La date fait foi : l'année en découle.
     year = Number(date.slice(0, 4));
   } else {
     date = null;
-    if (typeof year !== 'number' || !Number.isInteger(year) || year < 2000 || year > 2100) return 'Indique l’année de l’occasion.';
+    if (typeof year !== 'number' || !Number.isInteger(year) || year < 2000 || year > 2100) return m.giftNeedsYear;
   }
   if (occasion === 'birthday') {
-    if (personIds.length > 1) return 'Un cadeau d’anniversaire est pour une seule personne.';
-    if (!who[0]!.birthDay) return `Renseigne d’abord la date de naissance de ${who[0]!.name}.`;
+    if (personIds.length > 1) return m.birthdayOne;
+    if (!who[0]!.birthDay) return m.birthdayNeedsDate(who[0]!.name);
   }
 
   const price = has('price') ? b.price : before?.price ?? null;
-  if (price !== null && (typeof price !== 'number' || !Number.isFinite(price) || price < 0 || price > 1_000_000)) return 'Le prix n’est pas valide.';
+  if (price !== null && (typeof price !== 'number' || !Number.isFinite(price) || price < 0 || price > 1_000_000)) return m.price;
 
   const out: Draft = {
     title, personIds, status, occasion, year: year as number | null, date: date as string | null,
@@ -68,8 +69,8 @@ export function draftGift(b: Record<string, unknown>, before: Draft | undefined,
   const given = isGiven({ ...out, id: 0, createdAt: 0 }, people, today);
   if (has('rating') && b.rating !== null) {
     const r = b.rating;
-    if (typeof r !== 'number' || r < 0 || r > 10 || !Number.isInteger(r * 2)) return 'La note va de 0 à 10, par demi-points.';
-    if (!given) return 'Tu pourras noter ce cadeau une fois offert.';
+    if (typeof r !== 'number' || r < 0 || r > 10 || !Number.isInteger(r * 2)) return m.rating;
+    if (!given) return m.ratingLater;
     out.rating = r;
   } else if (!has('rating') && given) {
     out.rating = before?.rating ?? null;
@@ -100,7 +101,7 @@ export function registerGifts(app: Hono, { db, now, today }: Ctx): void {
   };
 
   app.post('/api/gifts', async (c) => {
-    const d = draftGift(await body(c), undefined, allPeople(db), today());
+    const d = draftGift(await body(c), undefined, allPeople(db), today(), messagesFor(c));
     if (typeof d === 'string') return fail(c, 400, 'invalide', d);
     return c.json(oneGift(db, write(d)));
   });
@@ -108,8 +109,8 @@ export function registerGifts(app: Hono, { db, now, today }: Ctx): void {
   app.patch('/api/gifts/:id', async (c) => {
     const id = Number(c.req.param('id'));
     const before = Number.isInteger(id) ? oneGift(db, id) : undefined;
-    if (!before) return fail(c, 404, 'introuvable', 'Ce cadeau n’existe plus.');
-    const d = draftGift(await body(c), before, allPeople(db), today());
+    if (!before) return fail(c, 404, 'introuvable', messagesFor(c).giftGone);
+    const d = draftGift(await body(c), before, allPeople(db), today(), messagesFor(c));
     if (typeof d === 'string') return fail(c, 400, 'invalide', d);
     write(d, id);
     return c.json(oneGift(db, id));
@@ -117,7 +118,7 @@ export function registerGifts(app: Hono, { db, now, today }: Ctx): void {
 
   app.delete('/api/gifts/:id', (c) => {
     const id = Number(c.req.param('id'));
-    if (!Number.isInteger(id) || !oneGift(db, id)) return fail(c, 404, 'introuvable', 'Ce cadeau n’existe plus.');
+    if (!Number.isInteger(id) || !oneGift(db, id)) return fail(c, 404, 'introuvable', messagesFor(c).giftGone);
     db.prepare('DELETE FROM gifts WHERE id = ?').run(id);
     return c.json({ ok: true });
   });

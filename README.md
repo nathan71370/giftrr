@@ -13,9 +13,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 
 </div>
 
-![The "Upcoming" screen: Christmas and the next birthdays, with what is already bought](docs/screenshots/a-venir.png)
-
-> **Note.** The interface is in French only for now, and prices are in euros. Translations are welcome.
+![The "Upcoming" screen: Christmas and the next birthdays, with what is already bought](docs/screenshots/upcoming.png)
 
 ## What it does
 
@@ -26,15 +24,16 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Shared gifts**: a gift can be for several people; it shows up for each of them and its price is counted once.
 - **Year by year**: the total spent and every gift, grouped by occasion.
 - **AI ideas** (optional): a small model suggests gifts from the person's tastes and from what they liked before, and never suggests something already on the list.
+- **English and French**: the interface follows your browser's language, and a button switches between the two.
 - Light and dark themes, designed for phones, installable as an app.
 
 | Year by year | A person's page |
 | --- | --- |
-| ![The gifts of 2025 by occasion, with their scores](docs/screenshots/annees.png) | ![Camille's tastes, idea box and history](docs/screenshots/personne.png) |
+| ![The gifts of 2025 by occasion, with their scores](docs/screenshots/years.png) | ![Camille's tastes, idea box and history](docs/screenshots/person.png) |
 
 | Dark theme | On a phone |
 | --- | --- |
-| ![The "Upcoming" screen in dark mode](docs/screenshots/sombre.png) | ![The home screen and the gift form on a phone](docs/screenshots/telephone.png) |
+| ![The "Upcoming" screen in dark mode](docs/screenshots/dark.png) | ![The home screen and a gift's form on a phone](docs/screenshots/phone.png) |
 
 ## Install
 
@@ -55,6 +54,8 @@ To try it with a made-up family (on an empty database only):
 ```bash
 docker exec giftrr node server/dist/seed.js
 ```
+
+Add `fr` at the end of that command for a French-speaking family.
 
 > [!WARNING]
 > **Giftrr has no login.** Anyone who can reach the address can read and change everything. Keep it on your local network or behind a VPN (Tailscale, WireGuard…), or put it behind a proxy that asks for a password. Never expose it to the Internet as is.
@@ -91,13 +92,15 @@ On each request, Giftrr sends that service the first name, age, relationship, ta
 
 ## Data and backup
 
-Everything lives in one SQLite file, `giftrr.db`, in the volume mounted on `/data`. To back it up, copy that volume, or use **Personnes → Exporter mes données**, which downloads the whole database as JSON. There is no import: the export is a readable archive.
+Everything lives in one SQLite file, `giftrr.db`, in the volume mounted on `/data`. To back it up, copy that volume, or use **People → Export my data**, which downloads the whole database as JSON. There is no import: the export is a readable archive.
 
 ## Good to know
 
 - "Given" is not a checkbox: a bought gift becomes given on the day of the occasion, and that is when you can score it.
 - A 29 February birthday is celebrated on the 28th in non-leap years.
 - A birthday gift is for one person; Christmas and "just because" gifts can be shared.
+- The language is chosen per device: your browser's language at first, then whatever you pick with the EN/FR button. Error messages and AI ideas follow it. Prices are in euros in both languages.
+- Adding a language means one dictionary in [`client/src/i18n.ts`](client/src/i18n.ts) and one in [`server/src/messages.ts`](server/src/messages.ts), plus the AI prompt in `server/src/ideas.ts`.
 
 ## Development
 
@@ -105,7 +108,7 @@ Node 24. The server is [Hono](https://hono.dev) with `node:sqlite`; the client i
 
 ```bash
 npm install
-npm run seed       # demo family (empty database only)
+npm run seed       # demo family (empty database only); `npm run seed -- fr` for French
 npm run dev        # client on http://localhost:5187, API on port 3007
 npm test
 npm run typecheck

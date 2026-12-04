@@ -3,47 +3,75 @@
 import type { Hono } from 'hono';
 import { body, fail, readState, text, type Ctx } from './app.ts';
 import { ageAt, fold, giftDate, isGiven, listNames } from './occasions.ts';
-import { OCCASIONS, type Idea, type IdeaRequest, type Occasion, type State } from './types.ts';
+import { langOf, MESSAGES } from './messages.ts';
+import { OCCASIONS, type Idea, type IdeaRequest, type Lang, type Occasion, type State } from './types.ts';
 
 export interface IdeaMaker {
   /** Renvoie la réponse du modèle, déjà décodée du JSON si possible. Lève en cas de panne. */
   suggest(prompt: { system: string; user: string }): Promise<unknown>;
 }
 
-const OCCASION_FR: Record<Occasion, string> = { birthday: 'son anniversaire', christmas: 'Noël', treat: 'le plaisir d’offrir, sans occasion particulière' };
 export const MAX_IDEAS = 6;
 
-export function buildPrompt(req: IdeaRequest, { people, gifts, today }: Pick<State, 'people' | 'gifts' | 'today'>): { system: string; user: string } {
-  const p = people.find((x) => x.id === req.personId)!;
-  const mine = gifts.filter((g) => g.personIds.includes(p.id));
-  const others = (ids: number[]) => listNames(people.filter((x) => x.id !== p.id && ids.includes(x.id)).map((x) => x.name));
-  const line = (g: (typeof mine)[number]) => {
-    const bits = [g.title];
-    if (g.year) bits.push(String(g.year));
-    if (g.personIds.length > 1) bits.push(`commun avec ${others(g.personIds)}`);
-    if (g.rating !== null) bits.push(`noté ${g.rating}/10`);
-    return `- ${bits.join(', ')}`;
-  };
-  const given = mine.filter((g) => isGiven(g, people, today)).sort((a, b) => (giftDate(b, people) ?? '').localeCompare(giftDate(a, people) ?? ''));
-  const waiting = mine.filter((g) => !isGiven(g, people, today));
-  const age = ageAt(p, Number(today.slice(0, 4)));
-  const user = [
-    `Personne : ${p.name}${age !== null ? `, ${age} ans dans l'année` : ''}${p.relation ? ` (${p.relation})` : ''}.`,
-    p.tastes ? `Ce que je sais de ses goûts : ${p.tastes}` : 'Je n’ai rien noté sur ses goûts.',
-    given.length ? `Cadeaux déjà offerts (une note haute = ça a plu, une note basse = à éviter) :\n${given.map(line).join('\n')}` : 'Aucun cadeau offert pour l’instant.',
-    waiting.length ? `Déjà prévu ou en idée, à ne pas reproposer :\n${waiting.map(line).join('\n')}` : '',
-    `Occasion : ${req.occasion ? OCCASION_FR[req.occasion] : 'non précisée'}.`,
-    req.budget ? `Budget : ${req.budget} € au maximum par idée.` : 'Pas de budget fixé : reste raisonnable.',
-    req.hint ? `Ma demande : ${req.hint}` : '',
-  ].filter(Boolean).join('\n\n');
-  const system = `Tu aides quelqu'un à trouver des idées de cadeaux pour un proche. Nous sommes le ${today}.
+type Line = { title: string; year: number | null; sharedWith: string; rating: number | null };
+/** Tout le texte envoyé au modèle, par langue. */
+const PROMPT = {
+  fr: {
+    occasion: { birthday: 'son anniversaire', christmas: 'Noël', treat: 'le plaisir d’offrir, sans occasion particulière' } as Record<Occasion, string>,
+    line: (l: Line) => [l.title, l.year ? String(l.year) : '', l.sharedWith ? `commun avec ${l.sharedWith}` : '', l.rating !== null ? `noté ${l.rating}/10` : ''].filter(Boolean).join(', '),
+    person: (name: string, age: number | null, relation: string | null) => `Personne : ${name}${age !== null ? `, ${age} ans dans l'année` : ''}${relation ? ` (${relation})` : ''}.`,
+    tastes: (t: string | null) => (t ? `Ce que je sais de ses goûts : ${t}` : 'Je n’ai rien noté sur ses goûts.'),
+    given: (lines: string) => (lines ? `Cadeaux déjà offerts (une note haute = ça a plu, une note basse = à éviter) :\n${lines}` : 'Aucun cadeau offert pour l’instant.'),
+    waiting: (lines: string) => `Déjà prévu ou en idée, à ne pas reproposer :\n${lines}`,
+    forOccasion: (o: string | null) => `Occasion : ${o ?? 'non précisée'}.`,
+    budget: (b: number | undefined) => (b ? `Budget : ${b} € au maximum par idée.` : 'Pas de budget fixé : reste raisonnable.'),
+    hint: (h: string) => `Ma demande : ${h}`,
+    system: (today: string) => `Tu aides quelqu'un à trouver des idées de cadeaux pour un proche. Nous sommes le ${today}.
 Réponds uniquement par un objet JSON, sans texte autour : {"ideas":[{"title":"…","why":"…","price":0}]}
-- 8 idées concrètes, variées, qu'on peut acheter en France (un objet ou une expérience précise, pas une catégorie vague).
+- 8 idées concrètes, variées, qu'on peut acheter facilement (un objet ou une expérience précise, pas une catégorie vague).
 - "title" : le cadeau, en moins de 60 caractères. "why" : une phrase qui relie l'idée à ce que tu sais de la personne. "price" : prix estimé en euros, nombre entier.
 - Appuie-toi sur ses goûts et sur les cadeaux bien notés ; évite ce qui ressemble aux cadeaux mal notés.
 - Ne repropose aucun cadeau déjà offert, prévu ou en idée. N'invente rien sur la personne.
-- Respecte le budget s'il est donné. Écris en français, en tutoyant.`;
-  return { system, user };
+- Respecte le budget s'il est donné. Écris en français, en tutoyant.`,
+  },
+  en: {
+    occasion: { birthday: 'their birthday', christmas: 'Christmas', treat: 'just because, no particular occasion' } as Record<Occasion, string>,
+    line: (l: Line) => [l.title, l.year ? String(l.year) : '', l.sharedWith ? `shared with ${l.sharedWith}` : '', l.rating !== null ? `scored ${l.rating}/10` : ''].filter(Boolean).join(', '),
+    person: (name: string, age: number | null, relation: string | null) => `Person: ${name}${age !== null ? `, turning ${age} this year` : ''}${relation ? ` (${relation})` : ''}.`,
+    tastes: (t: string | null) => (t ? `What I know about their tastes: ${t}` : 'I have no notes about their tastes.'),
+    given: (lines: string) => (lines ? `Gifts already given (a high score = they liked it, a low score = avoid):\n${lines}` : 'No gift given so far.'),
+    waiting: (lines: string) => `Already planned or kept as an idea, do not suggest again:\n${lines}`,
+    forOccasion: (o: string | null) => `Occasion: ${o ?? 'not specified'}.`,
+    budget: (b: number | undefined) => (b ? `Budget: €${b} at most per idea.` : 'No set budget: stay reasonable.'),
+    hint: (h: string) => `My request: ${h}`,
+    system: (today: string) => `You help someone find gift ideas for a person close to them. Today is ${today}.
+Answer with a JSON object only, no text around it: {"ideas":[{"title":"…","why":"…","price":0}]}
+- 8 concrete, varied ideas that are easy to buy (a specific item or experience, not a vague category).
+- "title": the gift, in under 60 characters. "why": one sentence linking the idea to what you know about the person. "price": estimated price in euros, a whole number.
+- Build on their tastes and on the highly scored gifts; avoid anything close to the poorly scored ones.
+- Never suggest a gift already given, planned or kept as an idea. Do not make anything up about the person.
+- Stick to the budget if there is one. Write in English, in a friendly tone.`,
+  },
+};
+
+export function buildPrompt(req: IdeaRequest, { people, gifts, today }: Pick<State, 'people' | 'gifts' | 'today'>, lang: Lang = 'en'): { system: string; user: string } {
+  const t = PROMPT[lang];
+  const p = people.find((x) => x.id === req.personId)!;
+  const mine = gifts.filter((g) => g.personIds.includes(p.id));
+  const others = (ids: number[]) => listNames(people.filter((x) => x.id !== p.id && ids.includes(x.id)).map((x) => x.name), lang);
+  const line = (g: (typeof mine)[number]) => `- ${t.line({ title: g.title, year: g.year, sharedWith: g.personIds.length > 1 ? others(g.personIds) : '', rating: g.rating })}`;
+  const given = mine.filter((g) => isGiven(g, people, today)).sort((a, b) => (giftDate(b, people) ?? '').localeCompare(giftDate(a, people) ?? ''));
+  const waiting = mine.filter((g) => !isGiven(g, people, today));
+  const user = [
+    t.person(p.name, ageAt(p, Number(today.slice(0, 4))), p.relation),
+    t.tastes(p.tastes),
+    t.given(given.map(line).join('\n')),
+    waiting.length ? t.waiting(waiting.map(line).join('\n')) : '',
+    t.forOccasion(req.occasion ? t.occasion[req.occasion] : null),
+    t.budget(req.budget),
+    req.hint ? t.hint(req.hint) : '',
+  ].filter(Boolean).join('\n\n');
+  return { system: t.system(today), user };
 }
 
 /** Ne garde d'une réponse que les idées exploitables, sans doublon ni cadeau déjà connu. Ne lève jamais. */
@@ -83,7 +111,7 @@ export function createLlmIdeaMaker({ baseUrl, apiKey, model, fetch: f = fetch, t
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({ model, temperature: 0.9, max_tokens: 1500, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
       });
-      if (!res.ok) throw new Error(`le LLM a répondu ${res.status}`);
+      if (!res.ok) throw new Error(`the LLM answered ${res.status}`);
       const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
       const content = data.choices?.[0]?.message?.content ?? '';
       try { return JSON.parse(content); } catch { return null; }
@@ -94,10 +122,12 @@ export function createLlmIdeaMaker({ baseUrl, apiKey, model, fetch: f = fetch, t
 export function registerIdeas(app: Hono, ctx: Ctx): void {
   app.post('/api/ideas', async (c) => {
     const b = await body(c);
+    const lang = langOf(c);
+    const m = MESSAGES[lang];
     const state = readState(ctx);
     const person = state.people.find((p) => p.id === b.personId);
-    if (!person) return fail(c, 404, 'introuvable', 'Cette personne n’existe plus.');
-    if (!ctx.ideas) return fail(c, 503, 'ia_absente', 'L’IA n’est pas configurée : il manque la clé.');
+    if (!person) return fail(c, 404, 'introuvable', m.personGone);
+    if (!ctx.ideas) return fail(c, 503, 'ia_absente', m.aiOff);
     const req: IdeaRequest = {
       personId: person.id,
       occasion: OCCASIONS.includes(b.occasion as Occasion) ? (b.occasion as Occasion) : undefined,
@@ -106,10 +136,10 @@ export function registerIdeas(app: Hono, ctx: Ctx): void {
     };
     let raw: unknown;
     try {
-      raw = await ctx.ideas.suggest(buildPrompt(req, state));
+      raw = await ctx.ideas.suggest(buildPrompt(req, state, lang));
     } catch (e) {
-      console.error('[giftrr] IA en panne :', e instanceof Error ? e.message : e);
-      return fail(c, 502, 'ia_en_panne', 'L’IA ne répond pas, réessaie plus tard.');
+      console.error('[giftrr] AI request failed:', e instanceof Error ? e.message : e);
+      return fail(c, 502, 'ia_en_panne', m.aiDown);
     }
     const known = state.gifts.filter((g) => g.personIds.includes(person.id)).map((g) => g.title);
     return c.json({ ideas: cleanIdeas(raw, known) });

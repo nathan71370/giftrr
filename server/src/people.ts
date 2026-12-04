@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import type { DatabaseSync } from 'node:sqlite';
 import { body, fail, text, type Ctx } from './app.ts';
+import { messagesFor, type Messages } from './messages.ts';
 import { validDayMonth } from './occasions.ts';
 import type { Person } from './types.ts';
 
@@ -12,18 +13,18 @@ type Draft = Omit<Person, 'id'>;
 const intOrNull = (v: unknown): number | null | undefined => (v === null || v === undefined || v === '' ? null : typeof v === 'number' && Number.isInteger(v) ? v : undefined);
 
 /** Fusionne la saisie avec l'existant et vérifie le tout. Renvoie un message d'erreur, ou la personne prête à écrire. */
-function draft(b: Record<string, unknown>, before: Draft | undefined, thisYear: number): Draft | string {
+function draft(b: Record<string, unknown>, before: Draft | undefined, thisYear: number, m: Messages): Draft | string {
   const has = (k: string) => k in b;
   const name = has('name') ? text(b.name, 60) : before?.name ?? null;
-  if (!name) return 'Donne un prénom à cette personne.';
+  if (!name) return m.personName;
   const day = has('birthDay') ? intOrNull(b.birthDay) : before?.birthDay ?? null;
   const month = has('birthMonth') ? intOrNull(b.birthMonth) : before?.birthMonth ?? null;
   const year = has('birthYear') ? intOrNull(b.birthYear) : before?.birthYear ?? null;
-  if (day === undefined || month === undefined || year === undefined) return 'La date de naissance n’est pas valide.';
-  if ((day === null) !== (month === null)) return 'Indique le jour et le mois de naissance ensemble.';
-  if (day !== null && month !== null && !validDayMonth(day, month)) return 'Cette date de naissance n’existe pas.';
-  if (year !== null && (year < 1900 || year > thisYear)) return 'L’année de naissance n’est pas valide.';
-  if (year !== null && day === null) return 'Indique aussi le jour et le mois de naissance.';
+  if (day === undefined || month === undefined || year === undefined) return m.birthInvalid;
+  if ((day === null) !== (month === null)) return m.birthTogether;
+  if (day !== null && month !== null && !validDayMonth(day, month)) return m.birthUnreal;
+  if (year !== null && (year < 1900 || year > thisYear)) return m.birthYear;
+  if (year !== null && day === null) return m.birthNeedsDay;
   return {
     name, birthDay: day, birthMonth: month, birthYear: year,
     relation: has('relation') ? text(b.relation, 60) : before?.relation ?? null,
@@ -39,9 +40,9 @@ export function registerPeople(app: Hono, { db, now }: Ctx): void {
   };
 
   app.post('/api/people', async (c) => {
-    const d = draft(await body(c), undefined, thisYear());
+    const d = draft(await body(c), undefined, thisYear(), messagesFor(c));
     if (typeof d === 'string') return fail(c, 400, 'invalide', d);
-    if (taken(d.name)) return fail(c, 400, 'doublon', `${d.name} est déjà dans la liste.`);
+    if (taken(d.name)) return fail(c, 400, 'doublon', messagesFor(c).taken(d.name));
     const { lastInsertRowid } = db.prepare('INSERT INTO people (name, birth_day, birth_month, birth_year, relation, tastes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(d.name, d.birthDay, d.birthMonth, d.birthYear, d.relation, d.tastes, now());
     return c.json(onePerson(db, Number(lastInsertRowid)));
   });
@@ -49,12 +50,12 @@ export function registerPeople(app: Hono, { db, now }: Ctx): void {
   app.patch('/api/people/:id', async (c) => {
     const id = Number(c.req.param('id'));
     const before = Number.isInteger(id) ? onePerson(db, id) : undefined;
-    if (!before) return fail(c, 404, 'introuvable', 'Cette personne n’existe plus.');
-    const d = draft(await body(c), before, thisYear());
+    if (!before) return fail(c, 404, 'introuvable', messagesFor(c).personGone);
+    const d = draft(await body(c), before, thisYear(), messagesFor(c));
     if (typeof d === 'string') return fail(c, 400, 'invalide', d);
-    if (taken(d.name, id)) return fail(c, 400, 'doublon', `${d.name} est déjà dans la liste.`);
+    if (taken(d.name, id)) return fail(c, 400, 'doublon', messagesFor(c).taken(d.name));
     if (d.birthDay === null && db.prepare("SELECT 1 FROM gifts g JOIN gift_people gp ON gp.gift_id = g.id WHERE gp.person_id = ? AND g.occasion = 'birthday' LIMIT 1").get(id)) {
-      return fail(c, 400, 'invalide', `${before.name} a des cadeaux d’anniversaire : garde sa date de naissance.`);
+      return fail(c, 400, 'invalide', messagesFor(c).keepBirthday(before.name));
     }
     db.prepare('UPDATE people SET name = ?, birth_day = ?, birth_month = ?, birth_year = ?, relation = ?, tastes = ? WHERE id = ?').run(d.name, d.birthDay, d.birthMonth, d.birthYear, d.relation, d.tastes, id);
     return c.json(onePerson(db, id));
@@ -62,7 +63,7 @@ export function registerPeople(app: Hono, { db, now }: Ctx): void {
 
   app.delete('/api/people/:id', (c) => {
     const id = Number(c.req.param('id'));
-    if (!Number.isInteger(id) || !onePerson(db, id)) return fail(c, 404, 'introuvable', 'Cette personne n’existe plus.');
+    if (!Number.isInteger(id) || !onePerson(db, id)) return fail(c, 404, 'introuvable', messagesFor(c).personGone);
     db.exec('BEGIN');
     try {
       db.prepare('DELETE FROM people WHERE id = ?').run(id);

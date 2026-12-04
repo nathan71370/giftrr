@@ -1,4 +1,5 @@
-// Famille de démonstration, entièrement fictive : `npm run seed`. Ne touche pas à une base déjà remplie.
+// Famille de démonstration, entièrement fictive : `npm run seed` (en anglais), `npm run seed -- fr` (en français).
+// Ne touche pas à une base déjà remplie.
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
@@ -7,7 +8,7 @@ import { openDb } from './db.ts';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const db = openDb(join(process.env.DATA_DIR ?? join(here, '..', '..', 'data'), 'giftrr.db'));
 if ((db.prepare('SELECT COUNT(*) AS n FROM people').get() as { n: number }).n > 0) {
-  console.error('La base contient déjà des personnes : la démonstration ne s’installe que sur une base vide.');
+  console.error('The database already holds people: the demo only installs on an empty database.');
   process.exit(1);
 }
 const app = createApp({ db });
@@ -19,38 +20,41 @@ const post = async (path: string, body: unknown) => {
 };
 const patch = (id: number, body: unknown) => app.request(`/api/gifts/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-const camille = await post('/api/people', { name: 'Camille', birthDay: 9, birthMonth: 1, birthYear: 1995, relation: 'compagne', tastes: 'Thé, randonnée, romans policiers. Taille M, pointure 38. Pas de parfum.' });
-const jo = await post('/api/people', { name: 'Josiane', birthDay: 14, birthMonth: 6, birthYear: 1962, relation: 'maman', tastes: 'Jardinage, cuisine italienne, mots croisés.' });
-const marc = await post('/api/people', { name: 'Marc', birthDay: 2, birthMonth: 10, birthYear: 1960, relation: 'papa', tastes: 'Vélo, bricolage, jazz.' });
-const lea = await post('/api/people', { name: 'Léa', birthDay: 27, birthMonth: 12, birthYear: 2001, relation: 'sœur' });
-const tom = await post('/api/people', { name: 'Tom', birthDay: 29, birthMonth: 2, birthYear: 2020, relation: 'neveu', tastes: 'Dinosaures, Lego, tout ce qui roule.' });
+const fr = process.argv[2] === 'fr';
+const say = (french: string, english: string) => (fr ? french : english);
+
+const camille = await post('/api/people', { name: 'Camille', birthDay: 9, birthMonth: 1, birthYear: 1995, relation: say('compagne', 'partner'), tastes: say('Thé, randonnée, romans policiers. Taille M, pointure 38. Pas de parfum.', 'Tea, hiking, crime novels. Size M, shoe size 38. No perfume.') });
+const jo = await post('/api/people', { name: say('Josiane', 'Susan'), birthDay: 14, birthMonth: 6, birthYear: 1962, relation: say('maman', 'mum'), tastes: say('Jardinage, cuisine italienne, mots croisés.', 'Gardening, Italian cooking, crosswords.') });
+const marc = await post('/api/people', { name: say('Marc', 'Mark'), birthDay: 2, birthMonth: 10, birthYear: 1960, relation: say('papa', 'dad'), tastes: say('Vélo, bricolage, jazz.', 'Cycling, DIY, jazz.') });
+const lea = await post('/api/people', { name: say('Léa', 'Leah'), birthDay: 27, birthMonth: 12, birthYear: 2001, relation: say('sœur', 'sister') });
+const tom = await post('/api/people', { name: 'Tom', birthDay: 29, birthMonth: 2, birthYear: 2020, relation: say('neveu', 'nephew'), tastes: say('Dinosaures, Lego, tout ce qui roule.', 'Dinosaurs, Lego, anything with wheels.') });
 
 type G = { title: string; personIds: number[]; occasion?: string; year?: number; date?: string; price?: number; place?: string; note?: string; rating?: number; status?: string };
 const gifts: G[] = [
-  { title: 'Sac à dos de randonnée 30 L', personIds: [camille], occasion: 'christmas', year: 2024, price: 110, place: 'Au Vieux Campeur', rating: 9.5 },
-  { title: 'Coffret de thés du Japon', personIds: [camille], occasion: 'birthday', year: 2025, price: 42, rating: 8 },
-  { title: 'Bougie parfumée', personIds: [camille], occasion: 'treat', date: '2025-03-14', price: 28, rating: 3, note: 'Trop forte, elle ne l’allume jamais.' },
-  { title: 'Liseuse', personIds: [camille], occasion: 'christmas', year: 2025, price: 139, rating: 9 },
-  { title: 'Week-end à Annecy', personIds: [camille], occasion: 'birthday', year: 2026, price: 320, rating: 10 },
-  { title: 'Bouquet de pivoines', personIds: [camille], occasion: 'treat', date: '2026-05-22', price: 35 },
-  { title: 'Gants de vélo d’hiver', personIds: [marc], occasion: 'christmas', year: 2024, price: 38, rating: 7 },
-  { title: 'Coffret outils de précision', personIds: [marc], occasion: 'birthday', year: 2025, price: 54, rating: 6.5 },
-  { title: 'Vinyle de Miles Davis', personIds: [marc], occasion: 'birthday', year: 2026, price: 31, rating: 8.5 },
-  { title: 'Sécateur japonais', personIds: [jo], occasion: 'birthday', year: 2025, price: 47, rating: 9 },
-  { title: 'Cours de cuisine italienne', personIds: [jo], occasion: 'birthday', year: 2026, price: 85 },
-  { title: 'Séjour en thalasso', personIds: [jo, marc], occasion: 'christmas', year: 2025, price: 480, rating: 9, note: 'Cadeau commun avec Léa.' },
-  { title: 'Écouteurs sans fil', personIds: [lea], occasion: 'christmas', year: 2025, price: 89, rating: 7.5 },
-  { title: 'Boîte de Lego dinosaures', personIds: [tom], occasion: 'christmas', year: 2025, price: 45, rating: 10 },
-  { title: 'Draisienne', personIds: [tom], occasion: 'birthday', year: 2024, price: 70, rating: 8 },
-  { title: 'Carnet de voyage relié', personIds: [camille], occasion: 'christmas', year: 2026, price: 34, place: 'Papeterie du coin' },
-  { title: 'Circuit de voitures', personIds: [tom], occasion: 'christmas', year: 2026, price: 59 },
-  { title: 'Abonnement à une revue de jazz', personIds: [marc], status: 'idea', price: 60 },
-  { title: 'Théière en fonte', personIds: [camille], status: 'idea', price: 65, note: 'Vue chez sa copine, elle a adoré.' },
-  { title: 'Chaussures de marche', personIds: [camille], status: 'idea', occasion: 'birthday', year: 2027, price: 150 },
-  { title: 'Appareil photo instantané', personIds: [lea], status: 'idea', price: 90 },
+  { title: say('Sac à dos de randonnée 30 L', '30 L hiking backpack'), personIds: [camille], occasion: 'christmas', year: 2024, price: 110, place: say('Au Vieux Campeur', 'The outdoor shop'), rating: 9.5 },
+  { title: say('Coffret de thés du Japon', 'Japanese tea gift box'), personIds: [camille], occasion: 'birthday', year: 2025, price: 42, rating: 8 },
+  { title: say('Bougie parfumée', 'Scented candle'), personIds: [camille], occasion: 'treat', date: '2025-03-14', price: 28, rating: 3, note: say('Trop forte, elle ne l’allume jamais.', 'Too strong, she never lights it.') },
+  { title: say('Liseuse', 'E-reader'), personIds: [camille], occasion: 'christmas', year: 2025, price: 139, rating: 9 },
+  { title: say('Week-end à Annecy', 'Weekend in Annecy'), personIds: [camille], occasion: 'birthday', year: 2026, price: 320, rating: 10 },
+  { title: say('Bouquet de pivoines', 'Bunch of peonies'), personIds: [camille], occasion: 'treat', date: '2026-05-22', price: 35 },
+  { title: say('Gants de vélo d’hiver', 'Winter cycling gloves'), personIds: [marc], occasion: 'christmas', year: 2024, price: 38, rating: 7 },
+  { title: say('Coffret outils de précision', 'Precision tool set'), personIds: [marc], occasion: 'birthday', year: 2025, price: 54, rating: 6.5 },
+  { title: say('Vinyle de Miles Davis', 'Miles Davis vinyl'), personIds: [marc], occasion: 'birthday', year: 2026, price: 31, rating: 8.5 },
+  { title: say('Sécateur japonais', 'Japanese pruning shears'), personIds: [jo], occasion: 'birthday', year: 2025, price: 47, rating: 9 },
+  { title: say('Cours de cuisine italienne', 'Italian cooking class'), personIds: [jo], occasion: 'birthday', year: 2026, price: 85 },
+  { title: say('Séjour en thalasso', 'Spa break'), personIds: [jo, marc], occasion: 'christmas', year: 2025, price: 480, rating: 9, note: say('Cadeau commun avec Léa.', 'Bought together with Leah.') },
+  { title: say('Écouteurs sans fil', 'Wireless earbuds'), personIds: [lea], occasion: 'christmas', year: 2025, price: 89, rating: 7.5 },
+  { title: say('Boîte de Lego dinosaures', 'Lego dinosaur set'), personIds: [tom], occasion: 'christmas', year: 2025, price: 45, rating: 10 },
+  { title: say('Draisienne', 'Balance bike'), personIds: [tom], occasion: 'birthday', year: 2024, price: 70, rating: 8 },
+  { title: say('Carnet de voyage relié', 'Bound travel journal'), personIds: [camille], occasion: 'christmas', year: 2026, price: 34, place: say('Papeterie du coin', 'Local stationery shop') },
+  { title: say('Circuit de voitures', 'Toy car track'), personIds: [tom], occasion: 'christmas', year: 2026, price: 59 },
+  { title: say('Abonnement à une revue de jazz', 'Jazz magazine subscription'), personIds: [marc], status: 'idea', price: 60 },
+  { title: say('Théière en fonte', 'Cast-iron teapot'), personIds: [camille], status: 'idea', price: 65, note: say('Vue chez sa copine, elle a adoré.', 'Saw it at her friend’s, she loved it.') },
+  { title: say('Chaussures de marche', 'Walking boots'), personIds: [camille], status: 'idea', occasion: 'birthday', year: 2027, price: 150 },
+  { title: say('Appareil photo instantané', 'Instant camera'), personIds: [lea], status: 'idea', price: 90 },
 ];
 for (const { rating, ...g } of gifts) {
   const id = await post('/api/gifts', { status: 'bought', ...g });
   if (rating !== undefined) await patch(id, { rating });
 }
-console.log(`Démonstration installée : 5 personnes, ${gifts.length} cadeaux.`);
+console.log(`Demo installed: 5 people, ${gifts.length} gifts.`);

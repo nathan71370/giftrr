@@ -1,3 +1,4 @@
+import { lang, t } from './i18n.ts';
 import type { Gift, Idea, IdeaRequest, Person, State } from './types.ts';
 
 export class ApiError extends Error {
@@ -13,14 +14,15 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   try {
     res = await fetch(path, {
       method,
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      // Le serveur rédige ses messages d'erreur dans la langue de l'interface.
+      headers: { 'accept-language': lang, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'Connexion impossible. Vérifie ton réseau.');
+    throw new ApiError(0, t.errors.offline);
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, data?.message ?? `Erreur ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, data?.message ?? t.errors.http(res.status));
   return data as T;
 }
 

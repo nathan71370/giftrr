@@ -1,4 +1,14 @@
+import { lang, setLang, t } from '../i18n.ts';
 import { switchTheme, useTheme } from '../theme.ts';
+
+/** Bouton de langue : affiche la langue en cours, un clic passe à l'autre. */
+export function LangToggle() {
+  return (
+    <button type="button" className="lang-toggle" lang={lang === 'fr' ? 'en' : 'fr'} aria-label={t.otherLang} title={t.otherLang} onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')}>
+      <span aria-hidden="true">{lang.toUpperCase()}</span>
+    </button>
+  );
+}
 
 /** Bouton soleil/lune : le soleil perd ses rayons et se fait croquer en lune. */
 export function ThemeToggle() {
@@ -7,7 +17,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button" className="theme-toggle" data-theme-now={theme}
-      aria-label={next === 'dark' ? 'Passer en sombre' : 'Passer en clair'} title={next === 'dark' ? 'Passer en sombre' : 'Passer en clair'}
+      aria-label={next === 'dark' ? t.toDark : t.toLight} title={next === 'dark' ? t.toDark : t.toLight}
       onClick={(e) => {
         const b = e.currentTarget.getBoundingClientRect();
         switchTheme(next, { x: b.left + b.width / 2, y: b.top + b.height / 2 });

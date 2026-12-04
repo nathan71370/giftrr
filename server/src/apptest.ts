@@ -23,9 +23,11 @@ export function rig(overrides: Partial<AppOptions> = {}): Rig {
   let clock = T0;
   const app = createApp({ db, now: () => clock, ...overrides });
   const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<Res> => {
+    // Les tests lisent les messages en français, sauf en-tête contraire.
+    const base = { 'accept-language': 'fr', ...headers };
     const res = await app.request(path, {
       method,
-      headers: body === undefined ? headers : { 'content-type': 'application/json', ...headers },
+      headers: body === undefined ? base : { 'content-type': 'application/json', ...base },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();

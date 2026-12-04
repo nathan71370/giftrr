@@ -1,14 +1,14 @@
-# Giftrr derrière Traefik : aucun port publié, Traefik route le nom d'hôte vers le conteneur.
+# Giftrr behind Traefik: no published port, Traefik routes the hostname to the container.
 #
-#   GIFTRR_HOST=cadeaux.exemple.fr docker compose -f compose.traefik.yaml up -d
+#   GIFTRR_HOST=gifts.example.com docker compose -f compose.traefik.yaml up -d
 #
-# Réglages (dans un fichier .env à côté, ou dans l'environnement) :
-#   GIFTRR_HOST          obligatoire, le nom d'hôte servi
-#   TRAEFIK_NETWORK      réseau Docker externe de Traefik (défaut : traefik)
-#   TRAEFIK_ENTRYPOINT   point d'entrée HTTPS (défaut : websecure)
+# Settings (in a .env file next to this one, or in the environment):
+#   GIFTRR_HOST          required, the hostname to serve
+#   TRAEFIK_NETWORK      Traefik's external Docker network (default: traefik)
+#   TRAEFIK_ENTRYPOINT   HTTPS entrypoint (default: websecure)
 #
-# Giftrr n'a PAS de connexion : ne le route que sur un Traefik joignable de ton réseau privé
-# ou de ton VPN, ou ajoute un middleware d'authentification (basicAuth, forwardAuth…).
+# Giftrr has NO login: only route it on a Traefik reachable from your private network
+# or your VPN, or add an authentication middleware (basicAuth, forwardAuth…).
 services:
   giftrr:
     image: ghcr.io/nathan71370/giftrr:latest
@@ -26,10 +26,10 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
-      - "traefik.http.routers.giftrr.rule=Host(`${GIFTRR_HOST:?Indique GIFTRR_HOST, le nom d'hôte de Giftrr}`)"
+      - "traefik.http.routers.giftrr.rule=Host(`${GIFTRR_HOST:?Set GIFTRR_HOST, the hostname for Giftrr}`)"
       - "traefik.http.routers.giftrr.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
       - "traefik.http.routers.giftrr.tls=true"
-      # Si ton Traefik obtient ses certificats par un résolveur (Let's Encrypt…), décommente et nomme-le :
+      # If your Traefik gets its certificates from a resolver (Let's Encrypt…), uncomment and name it:
       # - "traefik.http.routers.giftrr.tls.certresolver=letsencrypt"
       - "traefik.http.services.giftrr.loadbalancer.server.port=3000"
 

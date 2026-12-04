@@ -3,6 +3,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import type { DatabaseSync } from 'node:sqlite';
 import { allGifts, registerGifts } from './gifts.ts';
 import { registerIdeas, type IdeaMaker } from './ideas.ts';
+import { messagesFor } from './messages.ts';
 import { DEFAULT_TIME_ZONE, todayIn } from './occasions.ts';
 import { allPeople, registerPeople } from './people.ts';
 import type { State } from './types.ts';
@@ -65,7 +66,7 @@ export function createApp(opts: AppOptions): Hono {
   // Pas de connexion : la seule protection est le réseau. On refuse au moins
   // qu'une autre page web écrive ici depuis le navigateur de l'utilisateur.
   app.use('/api/*', async (c, next) => {
-    if (c.req.method !== 'GET' && crossSite(c)) return fail(c, 403, 'origine_refusee', 'Cette demande vient d’un autre site.');
+    if (c.req.method !== 'GET' && crossSite(c)) return fail(c, 403, 'origine_refusee', messagesFor(c).crossSite);
     await next();
   });
 
@@ -78,7 +79,7 @@ export function createApp(opts: AppOptions): Hono {
   registerPeople(app, ctx);
   registerGifts(app, ctx);
   registerIdeas(app, ctx);
-  app.all('/api/*', (c) => c.json({ error: 'introuvable', message: 'Introuvable.' }, 404));
+  app.all('/api/*', (c) => c.json({ error: 'introuvable', message: messagesFor(c).notFound }, 404));
 
   if (staticDir) {
     /** Sert des fichiers de `staticDir` en imposant leur politique de cache. */

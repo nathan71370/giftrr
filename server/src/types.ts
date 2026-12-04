@@ -1,4 +1,7 @@
 // Types partagés entre le serveur et le client (le client les réexporte).
+export type Lang = 'fr' | 'en';
+export const LANGS: Lang[] = ['fr', 'en'];
+
 export type Occasion = 'birthday' | 'christmas' | 'treat';
 export const OCCASIONS: Occasion[] = ['birthday', 'christmas', 'treat'];
 

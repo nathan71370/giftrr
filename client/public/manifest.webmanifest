@@ -1,8 +1,7 @@
 {
   "name": "Giftrr",
   "short_name": "Giftrr",
-  "description": "Les cadeaux de la famille, année après année.",
-  "lang": "fr",
+  "description": "Your family's gifts, year after year.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

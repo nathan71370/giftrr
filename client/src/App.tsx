@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { ThemeToggle } from './components/ThemeToggle.tsx';
+import { LangToggle, ThemeToggle } from './components/ThemeToggle.tsx';
+import { t } from './i18n.ts';
 import { useRoute, type Route } from './nav.ts';
 import { Ideas } from './screens/Ideas.tsx';
 import { People, PersonPage } from './screens/People.tsx';
@@ -19,14 +20,13 @@ const Icon = ({ name }: { name: string }) => (
   <svg viewBox="0 0 21 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
 );
 
-type Tab = { key: string; label: string; href: string; routes: Route['name'][] };
+type Tab = { key: 'upcoming' | 'years' | 'people' | 'ideas'; href: string; routes: Route['name'][] };
 const TABS: Tab[] = [
-  { key: 'upcoming', label: 'À venir', href: '#/', routes: ['upcoming'] },
-  { key: 'years', label: 'Années', href: '#/annees', routes: ['years'] },
-  { key: 'people', label: 'Personnes', href: '#/personnes', routes: ['people', 'person'] },
-  { key: 'ideas', label: 'Idées', href: '#/idees', routes: ['ideas'] },
+  { key: 'upcoming', href: '#/', routes: ['upcoming'] },
+  { key: 'years', href: '#/annees', routes: ['years'] },
+  { key: 'people', href: '#/personnes', routes: ['people', 'person'] },
+  { key: 'ideas', href: '#/idees', routes: ['ideas'] },
 ];
-const TITLES: Record<Route['name'], string> = { upcoming: 'À venir', years: 'Année par année', people: 'Personnes', person: 'Personnes', ideas: 'Des idées de cadeaux' };
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
@@ -66,26 +66,26 @@ export function App() {
   // Changer d'écran referme ce qui est ouvert par-dessus.
   useEffect(() => { closeAll(); }, [route]);
 
-  if (!loaded) return <div className="empty full" aria-busy="true"><p className="muted">Chargement de tes cadeaux</p></div>;
-  if (!today) return <div className="empty full"><p>Giftrr ne répond pas.</p><button type="button" className="btn" onClick={() => location.reload()}>Réessayer</button></div>;
+  if (!loaded) return <div className="empty full" aria-busy="true"><p className="muted">{t.loading}</p></div>;
+  if (!today) return <div className="empty full"><p>{t.down}</p><button type="button" className="btn" onClick={() => location.reload()}>{t.retry}</button></div>;
 
   const addFor = route.name === 'person' ? { personIds: [route.id] } : {};
   return (
     <div className="shell">
-      <nav className="nav" aria-label="Navigation principale">
+      <nav className="nav" aria-label={t.nav.label}>
         <a className="wordmark" href="#/">Giftrr</a>
         <ul>
-          {TABS.map((t) => (
-            <li key={t.key}><a href={t.href} aria-current={t.routes.includes(route.name) ? 'page' : undefined}><Icon name={t.key} /><span>{t.label}</span></a></li>
+          {TABS.map((tab) => (
+            <li key={tab.key}><a href={tab.href} aria-current={tab.routes.includes(route.name) ? 'page' : undefined}><Icon name={tab.key} /><span>{t.nav[tab.key]}</span></a></li>
           ))}
-          <li className="nav-add"><button type="button" onClick={() => openGift({ status: 'bought', ...addFor })}><Icon name="add" /><span className="wide">Ajouter un cadeau</span><span className="narrow" aria-hidden="true">Ajouter</span></button></li>
+          <li className="nav-add"><button type="button" onClick={() => openGift({ status: 'bought', ...addFor })}><Icon name="add" /><span className="wide">{t.nav.add}</span><span className="narrow" aria-hidden="true">{t.nav.addShort}</span></button></li>
         </ul>
       </nav>
       <main className="main">
         <header className="top">
-          <h1>{TITLES[route.name]}</h1>
-          {route.name === 'person' && <a className="pill" href="#/personnes">Tout le monde</a>}
-          <ThemeToggle />
+          <h1>{t.titles[route.name]}</h1>
+          {route.name === 'person' && <a className="pill" href="#/personnes">{t.everyone}</a>}
+          <div className="top-tools"><LangToggle /><ThemeToggle /></div>
         </header>
         <Screen route={route} />
       </main>

@@ -47,7 +47,7 @@ test('upcoming : le jour de Noël, la carte reste à 0 jour ; celle de l’an pr
 
 test('upcoming : anniversaire passé → celui de l’an prochain ; sans date de naissance → seulement Noël', () => {
   const list = upcoming({ people: [camille, sansDate], gifts: [], today: '2026-12-04' });
-  assert.deepEqual(list.map((u) => u.title), ['Noël', 'Anniversaire de Camille']);
+  assert.deepEqual(list.map((u) => [u.kind, u.rows.length]), [['christmas', 2], ['birthday', 1]]);
   assert.equal(list[1].date, '2027-01-12');
   assert.equal(list[1].age, 31);
   assert.equal(list[1].days, daysUntil('2027-01-12', '2026-12-04'));
@@ -66,7 +66,7 @@ test('upcoming : cadeau commun dans la ligne de chacun, idées comptées, plaisi
   assert.deepEqual(noel.rows.map((r) => r.bought.map((g) => g.id)), [[commun.id], [commun.id]]);
   assert.deepEqual(noel.rows.map((r) => r.ideas), [1, 0]);
   const treats = list.filter((u) => u.kind === 'treat');
-  assert.deepEqual(treats.map((u) => [u.title, u.date]), [["Plaisir d'offrir pour Tonton", '2027-02-01']]);
+  assert.deepEqual(treats.map((u) => [u.rows.map((r) => r.person.name).join(), u.date]), [['Tonton', '2027-02-01']]);
   assert.equal(yearTotal(gifts, 2026), 80);
 });
 

@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Api, GiftInput, PersonInput } from './api.ts';
+import { lang, t } from './i18n.ts';
 import type { Gift, Person } from './types.ts';
 
 export type AppState = {
@@ -21,7 +22,7 @@ export type AppState = {
   clearError(): void;
 };
 
-const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, 'fr');
+const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, lang);
 
 export function createAppStore(api: Api): StoreApi<AppState> {
   return createStore<AppState>((set, get) => {
@@ -32,7 +33,7 @@ export function createAppStore(api: Api): StoreApi<AppState> {
         try {
           set({ ...(await api.state()), loaded: true });
         } catch {
-          set({ loaded: true, error: 'Impossible de charger tes cadeaux. Recharge la page.' });
+          set({ loaded: true, error: t.errors.load });
         }
       },
       async savePerson(input, id) {
@@ -53,7 +54,7 @@ export function createAppStore(api: Api): StoreApi<AppState> {
           putGift(await api.patchGift(id, { rating }));
         } catch (e) {
           putGift(before);
-          set({ error: e instanceof Error && e.message ? e.message : 'La note n’a pas pu être enregistrée. Réessaie.' });
+          set({ error: e instanceof Error && e.message ? e.message : t.errors.rate });
         }
       },
       async removeGift(id) {
@@ -62,7 +63,7 @@ export function createAppStore(api: Api): StoreApi<AppState> {
         try {
           await api.deleteGift(id);
         } catch {
-          set({ gifts: before, error: 'Le cadeau n’a pas pu être supprimé. Réessaie.' });
+          set({ gifts: before, error: t.errors.removeGift });
         }
       },
       async removePerson(id) {
@@ -71,7 +72,7 @@ export function createAppStore(api: Api): StoreApi<AppState> {
           // Le serveur a aussi retiré les cadeaux qui n'avaient plus personne : on relit tout.
           await get().load();
         } catch {
-          set({ error: 'La personne n’a pas pu être supprimée. Réessaie.' });
+          set({ error: t.errors.removePerson });
         }
       },
       clearError: () => set({ error: null }),

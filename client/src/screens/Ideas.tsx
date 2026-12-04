@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.ts';
-import { formatPrice, OCCASION_LABEL, parsePrice } from '../labels.ts';
+import { t } from '../i18n.ts';
+import { formatPrice, parsePrice } from '../labels.ts';
 import { go } from '../nav.ts';
 import { appStore, useApp } from '../state.ts';
 import { nextBirthday, nextOccasion, OCCASIONS, type Idea, type Occasion } from '../types.ts';
@@ -25,19 +26,19 @@ export function Ideas({ personId }: { personId?: number }) {
   // Changer de personne efface les propositions de la précédente.
   useEffect(() => { setIdeas(null); setKept([]); setError(null); }, [person?.id]);
 
-  if (!person) return <div className="empty"><p>Ajoute d’abord une personne pour lui chercher des idées.</p><a className="btn" href="#/personnes">Voir les personnes</a></div>;
+  if (!person) return <div className="empty"><p>{t.ideas.needPerson}</p><a className="btn" href="#/personnes">{t.ideas.seePeople}</a></div>;
 
   const noBirthday = occasion === 'birthday' && !nextBirthday(person, today);
   const ask = async (e: React.FormEvent) => {
     e.preventDefault();
     const b = parsePrice(budget);
-    if (b === undefined) { setError('Le budget doit être un montant en euros.'); return; }
+    if (b === undefined) { setError(t.errors.budget); return; }
     setBusy(true); setError(null); setIdeas(null); setKept([]);
     try {
       const res = await api.ideas({ personId: person.id, occasion: occasion || undefined, budget: b ?? undefined, hint: hint.trim() || undefined });
       if (current.current === person.id) setIdeas(res.ideas);
     } catch (err) {
-      if (current.current === person.id) setError(err instanceof Error ? err.message : 'L’IA ne répond pas, réessaie plus tard.');
+      if (current.current === person.id) setError(err instanceof Error ? err.message : t.errors.ai);
     } finally {
       setBusy(false);
     }
@@ -53,7 +54,7 @@ export function Ideas({ personId }: { personId?: number }) {
       await appStore.getState().saveGift({ title: idea.title, personIds: [person.id], status: 'idea', price: idea.price, note: idea.why || null, ...when });
       setKept((k) => [...k, idea.title]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'L’idée n’a pas pu être gardée.');
+      setError(err instanceof Error ? err.message : t.errors.keep);
     } finally {
       setKeeping(null);
     }
@@ -62,37 +63,37 @@ export function Ideas({ personId }: { personId?: number }) {
 
   return (
     <div className="page">
-      {!ai && <p className="note">L’IA n’est pas encore branchée : il manque sa clé dans les réglages du serveur (<code>LLM_API_KEY</code>). Le reste de Giftrr fonctionne sans elle.</p>}
+      {!ai && <p className="note">{t.ideas.aiOff[0]}<code>LLM_API_KEY</code>{t.ideas.aiOff[1]}</p>}
       <form className="ideas-form form" onSubmit={ask}>
         <div className="form-row3">
-          <label className="select"><span>Pour qui</span>
+          <label className="select"><span>{t.ideas.who}</span>
             <select value={person.id} onChange={(e) => go(`#/idees/${e.target.value}`)}>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
           </label>
-          <label className="select"><span>Occasion</span>
+          <label className="select"><span>{t.ideas.occasion}</span>
             <select value={occasion} onChange={(e) => setOccasion(e.target.value as Occasion | '')}>
-              <option value="">Peu importe</option>
-              {OCCASIONS.map((o) => <option key={o} value={o}>{OCCASION_LABEL[o]}{o === suggested ? ' (la prochaine)' : ''}</option>)}
+              <option value="">{t.ideas.any}</option>
+              {OCCASIONS.map((o) => <option key={o} value={o}>{t.occasion[o]}{o === suggested ? t.ideas.next : ''}</option>)}
             </select>
           </label>
-          <label><span>Budget</span><input className="field" inputMode="decimal" placeholder="50 €" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
+          <label><span>{t.ideas.budget}</span><input className="field" inputMode="decimal" placeholder={t.ideas.budgetExample} value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
         </div>
-        <label><span>Une envie en particulier ?</span><input className="field" placeholder="quelque chose pour la maison, une expérience à deux…" maxLength={300} value={hint} onChange={(e) => setHint(e.target.value)} /></label>
-        {noBirthday && <p className="muted hint" style={{ margin: 0 }}>La date d’anniversaire de {person.name} n’est pas renseignée : les idées gardées iront dans sa boîte à idées, sans occasion.</p>}
-        {!person.tastes && <p className="muted hint" style={{ margin: 0 }}>Astuce : renseigne les goûts de {person.name} sur <a className="link" href={`#/personne/${person.id}`}>sa page</a>, les idées seront bien plus justes.</p>}
-        <div><button type="submit" className="btn" disabled={busy || !ai}>{ideas ? 'D’autres idées' : 'Trouver des idées'}</button></div>
+        <label><span>{t.ideas.wish}</span><input className="field" placeholder={t.ideas.wishExample} maxLength={300} value={hint} onChange={(e) => setHint(e.target.value)} /></label>
+        {noBirthday && <p className="muted hint" style={{ margin: 0 }}>{t.ideas.noBirthday(person.name)}</p>}
+        {!person.tastes && <p className="muted hint" style={{ margin: 0 }}>{t.ideas.tip(person.name)[0]}<a className="link" href={`#/personne/${person.id}`}>{t.ideas.tip(person.name)[1]}</a>{t.ideas.tip(person.name)[2]}</p>}
+        <div><button type="submit" className="btn" disabled={busy || !ai}>{ideas ? t.ideas.more : t.ideas.find}</button></div>
       </form>
-      {busy && <p className="thinking" role="status"><i /><i /><i /><span>Je cherche pour {person.name}</span></p>}
+      {busy && <p className="thinking" role="status"><i /><i /><i /><span>{t.ideas.searching(person.name)}</span></p>}
       {error && <p className="form-error" role="alert">{error}</p>}
-      {ideas && ideas.length === 0 && <p className="muted">Aucune idée exploitable cette fois. Relance, ou précise ta demande.</p>}
+      {ideas && ideas.length === 0 && <p className="muted">{t.ideas.none}</p>}
       {ideas && ideas.length > 0 && (
         <ul className="idea-list">
           {ideas.map((idea, i) => (
             <li key={idea.title} className="idea" style={{ animationDelay: `${i * 60}ms` }}>
-              <h3>{idea.title}{idea.price !== null && <span className="muted" style={{ fontWeight: 500, fontSize: 14 }}> · environ {formatPrice(idea.price)}</span>}</h3>
+              <h3>{idea.title}{idea.price !== null && <span className="muted" style={{ fontWeight: 500, fontSize: 14 }}> · {t.ideas.about(formatPrice(idea.price))}</span>}</h3>
               {idea.why && <p>{idea.why}</p>}
               {kept.includes(idea.title)
-                ? <button type="button" className="btn btn-quiet btn-sm" disabled>Gardée</button>
-                : <button type="button" className="btn btn-sm" disabled={keeping !== null} onClick={() => void keep(idea)}>Garder</button>}
+                ? <button type="button" className="btn btn-quiet btn-sm" disabled>{t.ideas.kept}</button>
+                : <button type="button" className="btn btn-sm" disabled={keeping !== null} onClick={() => void keep(idea)}>{t.ideas.keep}</button>}
             </li>
           ))}
         </ul>

@@ -1,5 +1,8 @@
-import { expect, test } from 'vitest';
-import { formatDate, formatDayMonth, formatPrice, formatRating, inDays, parsePrice } from './labels.ts';
+import { beforeEach, expect, test } from 'vitest';
+import { resolveLang, setLang, t } from './i18n.ts';
+import { formatDate, formatDayMonth, formatPrice, formatRating, inDays, months, names, parsePrice, priceInput } from './labels.ts';
+
+beforeEach(() => setLang('fr'));
 
 test('parsePrice : virgule française, vide, illisible, négatif', () => {
   expect(parsePrice('12,50')).toBe(12.5);
@@ -21,4 +24,37 @@ test('inDays, prix, note, dates', () => {
   expect(formatRating(8.5)).toBe('8,5');
   expect(formatDate('2027-01-12')).toBe('12 janv.');
   expect(formatDayMonth(1, 6)).toBe('1er juin');
+});
+
+test('en anglais : dates, prix, notes, pluriels et listes de prénoms', () => {
+  setLang('en');
+  expect(inDays(0)).toBe('today');
+  expect(inDays(23)).toBe('in 23 days');
+  expect(formatPrice(45)).toBe('€45');
+  expect(formatPrice(12.5)).toBe('€12.50');
+  expect(formatRating(8.5)).toBe('8.5');
+  expect(priceInput(12.5)).toBe('12.5');
+  expect(formatDate('2027-01-12')).toBe('12 Jan');
+  expect(formatDayMonth(1, 6)).toBe('1 June');
+  expect(months()[11]).toBe('December');
+  expect(names(['Leah', 'Tom', 'Mark'])).toBe('Leah, Tom and Mark');
+  expect(t.upcoming.ideasWaiting(1)).toBe('1 idea waiting');
+  expect(t.upcoming.ideasWaiting(2)).toBe('2 ideas waiting');
+  expect(t.upcoming.birthdayOf('Camille')).toBe('Camille’s birthday');
+  expect(parsePrice('12.50')).toBe(12.5);
+});
+
+test('en français : mois, listes et saisie du prix', () => {
+  expect(months()[0]).toBe('janvier');
+  expect(names(['Léa', 'Tom', 'Marc'])).toBe('Léa, Tom et Marc');
+  expect(priceInput(12.5)).toBe('12,5');
+  expect(t.upcoming.ideasWaiting(2)).toBe('2 idées en attente');
+});
+
+test('resolveLang : le choix gardé d’abord, sinon la langue du navigateur, l’anglais par défaut', () => {
+  expect(resolveLang('fr', 'en-US')).toBe('fr');
+  expect(resolveLang('en', 'fr-FR')).toBe('en');
+  expect(resolveLang(null, 'fr-CA')).toBe('fr');
+  expect(resolveLang(null, 'de-DE')).toBe('en');
+  expect(resolveLang('xx', undefined)).toBe('en');
 });

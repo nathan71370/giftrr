@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts';
 import { formatRating } from '../labels.ts';
 
 /**
@@ -18,11 +19,11 @@ export function RatingInput({ value, onChange, readOnly }: { value: number | nul
         className="rating-track"
         role="slider"
         tabIndex={readOnly ? -1 : 0}
-        aria-label="Note sur 10"
+        aria-label={t.rating.label}
         aria-valuemin={0}
         aria-valuemax={10}
         aria-valuenow={value ?? undefined}
-        aria-valuetext={value === null ? 'Pas de note' : `${formatRating(value)} sur 10`}
+        aria-valuetext={value === null ? t.rating.none : t.rating.outOf(formatRating(value))}
         aria-readonly={readOnly}
         onKeyDown={onKey}
       >
@@ -41,7 +42,7 @@ export function RatingInput({ value, onChange, readOnly }: { value: number | nul
         })}
       </div>
       <output className="rating-value">{value === null ? '–' : formatRating(value)}<small>/10</small></output>
-      {!readOnly && value !== null && <button type="button" className="link" onClick={() => set(null)}>Retirer la note</button>}
+      {!readOnly && value !== null && <button type="button" className="link" onClick={() => set(null)}>{t.rating.remove}</button>}
     </div>
   );
 }

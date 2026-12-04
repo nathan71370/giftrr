@@ -1,5 +1,5 @@
-# À ajouter à l'un des deux autres fichiers pour construire l'image depuis les sources
-# au lieu de la tirer :
+# Add this to one of the two other files to build the image from source
+# instead of pulling it:
 #
 #   docker compose -f compose.yaml -f compose.build.yaml up -d --build
 services:

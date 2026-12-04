@@ -1,10 +1,10 @@
-# Giftrr, le plus simple : un conteneur, l'image déjà construite, le port 3000.
+# Giftrr, the simplest way: one container, the prebuilt image, port 3000.
 #
-#   docker compose up -d      puis http://localhost:3000
+#   docker compose up -d      then http://localhost:3000
 #
-# Giftrr n'a PAS de connexion : quiconque atteint ce port lit et modifie tout.
-# Garde-le sur ton réseau local ou derrière un VPN ; ne l'expose jamais tel quel sur Internet.
-# Derrière Traefik, utilise plutôt compose.traefik.yaml.
+# Giftrr has NO login: anyone who can reach this port reads and changes everything.
+# Keep it on your local network or behind a VPN; never expose it to the Internet as is.
+# Behind Traefik, use compose.traefik.yaml instead.
 services:
   giftrr:
     image: ghcr.io/nathan71370/giftrr:latest
@@ -13,9 +13,9 @@ services:
     ports:
       - "${GIFTRR_PORT:-3000}:3000"
     environment:
-      # Fuseau qui décide de « aujourd'hui » (nom IANA).
+      # Time zone that decides what "today" is (IANA name).
       GIFTRR_TZ: "${GIFTRR_TZ:-Europe/Paris}"
-      # IA à idées, facultative : n'importe quel service « compatible OpenAI ».
+      # AI ideas, optional: any OpenAI-compatible service.
       LLM_BASE_URL: "${LLM_BASE_URL:-https://api.groq.com/openai/v1}"
       LLM_API_KEY: "${LLM_API_KEY:-}"
       LLM_MODEL: "${LLM_MODEL:-}"

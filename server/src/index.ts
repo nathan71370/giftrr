@@ -17,7 +17,7 @@ const timeZone = env('GIFTRR_TZ') ?? env('TZ') ?? DEFAULT_TIME_ZONE;
 try {
   todayIn(Date.now(), timeZone);
 } catch {
-  console.error(`Fuseau horaire inconnu : « ${timeZone} ». Utilise un nom IANA, par exemple Europe/Paris ou America/Montreal.`);
+  console.error(`Unknown time zone: "${timeZone}". Use an IANA name, for example Europe/Paris or America/Montreal.`);
   process.exit(1);
 }
 
@@ -29,5 +29,5 @@ const ideas = llmKey
 const app = createApp({ db, staticDir, ideas, timeZone });
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Giftrr écoute sur http://0.0.0.0:${info.port} (statique: ${staticDir}, data: ${dataDir}, IA: ${ideas ? 'oui' : 'non'}, fuseau: ${timeZone})`);
+  console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, AI: ${ideas ? 'on' : 'off'}, time zone: ${timeZone})`);
 });
