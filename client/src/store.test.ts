@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { ApiError, type Api } from './api.ts';
 import { setLang } from './i18n.ts';
+import { formatPrice } from './labels.ts';
 import { createAppStore } from './store.ts';
 import type { Gift } from './types.ts';
 
@@ -8,8 +9,8 @@ setLang('fr');
 
 const gift: Gift = { id: 1, personIds: [1], title: 'Sac', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: 120, place: null, note: null, rating: null, createdAt: 0 };
 const fakeApi = (over: Partial<Api>): Api => ({
-  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null }], gifts: [gift], today: '2026-12-04', ai: false }),
-  addPerson: vi.fn(), patchPerson: vi.fn(), deletePerson: vi.fn(), addGift: vi.fn(), patchGift: vi.fn(), deleteGift: vi.fn(), ideas: vi.fn(),
+  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null }], gifts: [gift], today: '2026-12-04', ai: false, currency: 'EUR' }),
+  addPerson: vi.fn(), patchPerson: vi.fn(), deletePerson: vi.fn(), addGift: vi.fn(), patchGift: vi.fn(), deleteGift: vi.fn(), setCurrency: vi.fn(), ideas: vi.fn(),
   ...over,
 } as Api);
 
@@ -54,4 +55,16 @@ test('load en échec : message, et l’appli ne reste pas bloquée sur le charge
   await store.getState().load();
   expect(store.getState().loaded).toBe(true);
   expect(store.getState().error).toMatch(/charger/);
+});
+
+test('saveCurrency : la devise du serveur s’applique aux prix affichés', async () => {
+  let currency = 'EUR';
+  const base = fakeApi({});
+  const store = createAppStore({ ...base, state: async () => ({ ...(await base.state()), currency }), setCurrency: async (c: string) => { currency = c; return { currency: c }; } } as Api);
+  await store.getState().load();
+  expect(formatPrice(45).replace(/\s/g, ' ')).toBe('45 €');
+  await store.getState().saveCurrency('USD');
+  expect(store.getState().currency).toBe('USD');
+  expect(formatPrice(45).replace(/\s/g, ' ')).toBe('45 $');
+  await store.getState().saveCurrency('EUR');
 });

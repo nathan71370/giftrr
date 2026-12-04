@@ -29,6 +29,7 @@ const fr = {
   rating: 'La note va de 0 à 10, par demi-points.',
   ratingLater: 'Tu pourras noter ce cadeau une fois offert.',
   giftGone: 'Ce cadeau n’existe plus.',
+  currency: 'Cette devise n’est pas reconnue.',
   aiOff: 'L’IA n’est pas configurée : il manque la clé.',
   aiDown: 'L’IA ne répond pas, réessaie plus tard.',
 };
@@ -61,6 +62,7 @@ const en: Messages = {
   rating: 'The score goes from 0 to 10, in half points.',
   ratingLater: 'You can score this gift once it has been given.',
   giftGone: 'This gift no longer exists.',
+  currency: 'This currency is not recognised.',
   aiOff: 'The AI is not set up: its key is missing.',
   aiDown: 'The AI is not answering, try again later.',
 };

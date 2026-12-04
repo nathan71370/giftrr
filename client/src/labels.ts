@@ -1,6 +1,6 @@
 // Dates, prix et notes, rédigés dans la langue en cours.
 import { lang, t } from './i18n.ts';
-import { listNames } from './types.ts';
+import { DEFAULT_CURRENCY, listNames, validCurrency } from './types.ts';
 
 const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const format = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(t.locale, { timeZone: 'UTC', ...options }).format(at(iso));
@@ -23,17 +23,32 @@ export function inDays(n: number): string {
 /** « 8 », « 8,5 » ; “8.5” en anglais */
 export const formatRating = (r: number): string => String(r).replace('.', t.decimal);
 
-/** « 45 € », « 12,50 € » ; “€45”, “€12.50” en anglais */
-export function formatPrice(p: number): string {
-  return t.price(Number.isInteger(p) ? String(p) : p.toFixed(2).replace('.', t.decimal));
+/** Les devises proposées dans l'appli ; le serveur en accepte d'autres par GIFTRR_CURRENCY. */
+export const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY', 'SEK', 'NOK', 'DKK', 'PLN', 'BRL', 'MXN', 'INR'];
+
+// La devise des prix, la même sur tous les appareils : le serveur la donne au chargement (voir store.ts).
+let currency = DEFAULT_CURRENCY;
+export function setCurrency(code: string): void {
+  currency = validCurrency(code) ? code : DEFAULT_CURRENCY;
+}
+
+const money = (whole: boolean) => new Intl.NumberFormat(t.locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) });
+/** « 45 € », « 12,50 € » ; “€45”, “$12.50” selon la langue et la devise. Les espaces sont insécables. */
+export const formatPrice = (p: number): string => money(Number.isInteger(p)).format(p);
+/** Le symbole de la devise en cours : « € », « $ », « CHF ». */
+export const currencySymbol = (): string => money(true).formatToParts(0).find((x) => x.type === 'currency')?.value ?? currency;
+/** « EUR · € », pour la liste des devises. */
+export function currencyLabel(code: string): string {
+  const symbol = new Intl.NumberFormat(t.locale, { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((x) => x.type === 'currency')?.value;
+  return symbol && symbol !== code ? `${code} · ${symbol}` : code;
 }
 
 /** Un prix tel qu'on le retape dans un champ : « 12,5 » ou “12.5”. */
 export const priceInput = (p: number): string => String(p).replace('.', t.decimal);
 
-/** Lit un prix saisi, virgule ou point. `null` = pas de prix, `undefined` = illisible. */
+/** Lit un prix saisi, virgule ou point, avec ou sans symbole de devise. `null` = pas de prix, `undefined` = illisible. */
 export function parsePrice(s: string): number | null | undefined {
-  const cleaned = s.replace(/[\s €]/g, '').replace(',', '.');
+  const cleaned = s.split(currencySymbol()).join('').replace(new RegExp(currency, 'gi'), '').replace(/[\s\p{Sc}]/gu, '').replace(',', '.');
   if (cleaned === '') return null;
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return undefined;
   return Number(cleaned);

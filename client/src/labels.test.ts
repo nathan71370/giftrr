@@ -1,8 +1,10 @@
 import { beforeEach, expect, test } from 'vitest';
 import { resolveLang, setLang, t } from './i18n.ts';
-import { formatDate, formatDayMonth, formatPrice, formatRating, inDays, months, names, parsePrice, priceInput } from './labels.ts';
+import { currencyLabel, formatDate, formatDayMonth, formatRating, inDays, months, names, parsePrice, priceInput, setCurrency, formatPrice as rawPrice } from './labels.ts';
 
-beforeEach(() => setLang('fr'));
+beforeEach(() => { setLang('fr'); setCurrency('EUR'); });
+// L'affichage met des espaces insécables entre le nombre et la devise : on les ramène à des espaces simples.
+const formatPrice = (p: number) => rawPrice(p).replace(/\s/g, ' ');
 
 test('parsePrice : virgule française, vide, illisible, négatif', () => {
   expect(parsePrice('12,50')).toBe(12.5);
@@ -57,4 +59,25 @@ test('resolveLang : le choix gardé d’abord, sinon la langue du navigateur, l�
   expect(resolveLang(null, 'fr-CA')).toBe('fr');
   expect(resolveLang(null, 'de-DE')).toBe('en');
   expect(resolveLang('xx', undefined)).toBe('en');
+});
+
+test('devise : symbole, décimales et saisie suivent la devise choisie', () => {
+  setCurrency('USD');
+  expect(formatPrice(45)).toBe('45 $');
+  expect(formatPrice(12.5)).toBe('12,50 $');
+  expect(parsePrice('$45')).toBe(45);
+  setLang('en');
+  expect(formatPrice(45)).toBe('$45');
+  expect(formatPrice(1200)).toBe('$1,200');
+  setCurrency('JPY');
+  expect(formatPrice(4500)).toBe('¥4,500');
+  setCurrency('CHF');
+  expect(formatPrice(12.5)).toBe('CHF 12.50');
+  expect(parsePrice('CHF 12.50')).toBe(12.5);
+  expect(parsePrice('chf')).toBeNull();
+  expect(parsePrice('abc')).toBeUndefined();
+  expect(currencyLabel('GBP')).toBe('GBP · £');
+  expect(currencyLabel('CHF')).toBe('CHF');
+  setCurrency('nope');
+  expect(formatPrice(45)).toBe('€45');
 });

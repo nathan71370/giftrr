@@ -5,7 +5,7 @@ import { rig } from './apptest.ts';
 test('santé, état vide, route inconnue', async () => {
   const r = rig();
   assert.deepEqual((await r.get('/api/health')).body, { ok: true });
-  assert.deepEqual((await r.get('/api/state')).body, { people: [], gifts: [], today: '2026-12-04', ai: false });
+  assert.deepEqual((await r.get('/api/state')).body, { people: [], gifts: [], today: '2026-12-04', ai: false, currency: 'EUR' });
   assert.equal((await r.get('/api/nimporte')).status, 404);
 });
 
@@ -40,4 +40,21 @@ test('messages : en anglais par défaut, en français si le client le demande', 
   assert.equal(((await none.json()) as { message: string }).message, 'This gift no longer exists.');
   const fr = await r.post('/api/people', {}, { 'accept-language': 'fr-FR,fr;q=0.9,en;q=0.8' });
   assert.equal(fr.body.message, 'Donne un prénom à cette personne.');
+});
+
+test('devise : EUR par défaut, celle du serveur sinon, puis celle choisie dans l’appli', async () => {
+  const r = rig();
+  assert.equal((await r.get('/api/state')).body.currency, 'EUR');
+  const usd = rig({ currency: 'USD' });
+  assert.equal((await usd.get('/api/state')).body.currency, 'USD');
+  const set = await usd.patch('/api/settings', { currency: 'GBP' });
+  assert.deepEqual([set.status, set.body], [200, { currency: 'GBP' }]);
+  assert.equal((await usd.get('/api/state')).body.currency, 'GBP');
+  assert.equal((await usd.get('/api/export')).body.currency, 'GBP');
+  for (const bad of ['gbp', 'XXXX', 'ZZZ', 12, null]) {
+    const res = await usd.patch('/api/settings', { currency: bad });
+    assert.equal(res.status, 400, String(bad));
+    assert.match(res.body.message, /devise/);
+  }
+  assert.equal((await usd.get('/api/state')).body.currency, 'GBP');
 });

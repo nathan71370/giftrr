@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { RatingInput } from '../components/RatingInput.tsx';
 import { Pop, Sheet } from '../components/Sheet.tsx';
 import { t } from '../i18n.ts';
-import { months, parsePrice, priceInput } from '../labels.ts';
+import { formatPrice, months, parsePrice, priceInput } from '../labels.ts';
 import { go } from '../nav.ts';
 import { appStore, closeAll, uiStore, useApp, type GiftSeed } from '../state.ts';
 import { defaultWhen, yearFor } from '../giftForm.ts';
@@ -108,7 +108,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
           {(occasion === 'birthday' || occasion === 'christmas') && <label><span>{t.form.year}</span><input className="field" type="number" required min={2000} max={2100} value={year} onChange={(e) => { setYear(e.target.value); setYearChosen(true); }} /></label>}
         </div>
         <div className="form-row">
-          <label><span>{t.form.price}</span><input className="field" inputMode="decimal" placeholder={t.form.priceExample} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+          <label><span>{t.form.price}</span><input className="field" inputMode="decimal" placeholder={formatPrice(45)} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
           <label><span>{t.form.where}</span><input className="field" maxLength={300} placeholder={t.form.whereExample} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
         </div>
         <label><span>{t.form.note}</span><textarea className="textarea" maxLength={2000} style={{ minHeight: 72 }} value={note} onChange={(e) => setNote(e.target.value)} /></label>

@@ -4,7 +4,7 @@ import type { Hono } from 'hono';
 import { body, fail, readState, text, type Ctx } from './app.ts';
 import { ageAt, fold, giftDate, isGiven, listNames } from './occasions.ts';
 import { langOf, MESSAGES } from './messages.ts';
-import { OCCASIONS, type Idea, type IdeaRequest, type Lang, type Occasion, type State } from './types.ts';
+import { DEFAULT_CURRENCY, OCCASIONS, type Idea, type IdeaRequest, type Lang, type Occasion, type State } from './types.ts';
 
 export interface IdeaMaker {
   /** Renvoie la réponse du modèle, déjà décodée du JSON si possible. Lève en cas de panne. */
@@ -24,12 +24,12 @@ const PROMPT = {
     given: (lines: string) => (lines ? `Cadeaux déjà offerts (une note haute = ça a plu, une note basse = à éviter) :\n${lines}` : 'Aucun cadeau offert pour l’instant.'),
     waiting: (lines: string) => `Déjà prévu ou en idée, à ne pas reproposer :\n${lines}`,
     forOccasion: (o: string | null) => `Occasion : ${o ?? 'non précisée'}.`,
-    budget: (b: number | undefined) => (b ? `Budget : ${b} € au maximum par idée.` : 'Pas de budget fixé : reste raisonnable.'),
+    budget: (b: number | undefined, currency: string) => (b ? `Budget : ${b} ${currency} au maximum par idée.` : 'Pas de budget fixé : reste raisonnable.'),
     hint: (h: string) => `Ma demande : ${h}`,
-    system: (today: string) => `Tu aides quelqu'un à trouver des idées de cadeaux pour un proche. Nous sommes le ${today}.
+    system: (today: string, currency: string) => `Tu aides quelqu'un à trouver des idées de cadeaux pour un proche. Nous sommes le ${today}.
 Réponds uniquement par un objet JSON, sans texte autour : {"ideas":[{"title":"…","why":"…","price":0}]}
 - 8 idées concrètes, variées, qu'on peut acheter facilement (un objet ou une expérience précise, pas une catégorie vague).
-- "title" : le cadeau, en moins de 60 caractères. "why" : une phrase qui relie l'idée à ce que tu sais de la personne. "price" : prix estimé en euros, nombre entier.
+- "title" : le cadeau, en moins de 60 caractères. "why" : une phrase qui relie l'idée à ce que tu sais de la personne. "price" : prix estimé en ${currency} (code de devise), nombre entier.
 - Appuie-toi sur ses goûts et sur les cadeaux bien notés ; évite ce qui ressemble aux cadeaux mal notés.
 - Ne repropose aucun cadeau déjà offert, prévu ou en idée. N'invente rien sur la personne.
 - Respecte le budget s'il est donné. Écris en français, en tutoyant.`,
@@ -42,19 +42,19 @@ Réponds uniquement par un objet JSON, sans texte autour : {"ideas":[{"title":"�
     given: (lines: string) => (lines ? `Gifts already given (a high score = they liked it, a low score = avoid):\n${lines}` : 'No gift given so far.'),
     waiting: (lines: string) => `Already planned or kept as an idea, do not suggest again:\n${lines}`,
     forOccasion: (o: string | null) => `Occasion: ${o ?? 'not specified'}.`,
-    budget: (b: number | undefined) => (b ? `Budget: €${b} at most per idea.` : 'No set budget: stay reasonable.'),
+    budget: (b: number | undefined, currency: string) => (b ? `Budget: ${b} ${currency} at most per idea.` : 'No set budget: stay reasonable.'),
     hint: (h: string) => `My request: ${h}`,
-    system: (today: string) => `You help someone find gift ideas for a person close to them. Today is ${today}.
+    system: (today: string, currency: string) => `You help someone find gift ideas for a person close to them. Today is ${today}.
 Answer with a JSON object only, no text around it: {"ideas":[{"title":"…","why":"…","price":0}]}
 - 8 concrete, varied ideas that are easy to buy (a specific item or experience, not a vague category).
-- "title": the gift, in under 60 characters. "why": one sentence linking the idea to what you know about the person. "price": estimated price in euros, a whole number.
+- "title": the gift, in under 60 characters. "why": one sentence linking the idea to what you know about the person. "price": estimated price in ${currency} (currency code), a whole number.
 - Build on their tastes and on the highly scored gifts; avoid anything close to the poorly scored ones.
 - Never suggest a gift already given, planned or kept as an idea. Do not make anything up about the person.
 - Stick to the budget if there is one. Write in English, in a friendly tone.`,
   },
 };
 
-export function buildPrompt(req: IdeaRequest, { people, gifts, today }: Pick<State, 'people' | 'gifts' | 'today'>, lang: Lang = 'en'): { system: string; user: string } {
+export function buildPrompt(req: IdeaRequest, { people, gifts, today, currency = DEFAULT_CURRENCY }: Pick<State, 'people' | 'gifts' | 'today'> & { currency?: string }, lang: Lang = 'en'): { system: string; user: string } {
   const t = PROMPT[lang];
   const p = people.find((x) => x.id === req.personId)!;
   const mine = gifts.filter((g) => g.personIds.includes(p.id));
@@ -68,10 +68,10 @@ export function buildPrompt(req: IdeaRequest, { people, gifts, today }: Pick<Sta
     t.given(given.map(line).join('\n')),
     waiting.length ? t.waiting(waiting.map(line).join('\n')) : '',
     t.forOccasion(req.occasion ? t.occasion[req.occasion] : null),
-    t.budget(req.budget),
+    t.budget(req.budget, currency),
     req.hint ? t.hint(req.hint) : '',
   ].filter(Boolean).join('\n\n');
-  return { system: t.system(today), user };
+  return { system: t.system(today, currency), user };
 }
 
 /** Ne garde d'une réponse que les idées exploitables, sans doublon ni cadeau déjà connu. Ne lève jamais. */

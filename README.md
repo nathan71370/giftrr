@@ -25,6 +25,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Year by year**: the total spent and every gift, grouped by occasion.
 - **AI ideas** (optional): a small model suggests gifts from the person's tastes and from what they liked before, and never suggests something already on the list.
 - **English and French**: the interface follows your browser's language, and a button switches between the two.
+- **Your currency**: euros by default, changed in one click on the People screen.
 - Light and dark themes, designed for phones, installable as an app.
 
 | Year by year | A person's page |
@@ -78,6 +79,7 @@ Everything is optional. Set the variables in the environment or in a `.env` file
 | --- | --- | --- |
 | `GIFTRR_PORT` | port published on the host (`compose.yaml`) | `3000` |
 | `GIFTRR_TZ` | time zone that decides what "today" is: a gift becomes "given" at midnight, local time | `Europe/Paris` |
+| `GIFTRR_CURRENCY` | starting currency (ISO code: `EUR`, `USD`, `GBP`…), until someone picks another one in the app | `EUR` |
 | `LLM_API_KEY` | key for the AI ideas; without it, only the Ideas screen is switched off | none |
 | `LLM_BASE_URL` | address of an OpenAI-compatible service | Groq |
 | `LLM_MODEL` | model to use | `openai/gpt-oss-20b` |
@@ -99,7 +101,8 @@ Everything lives in one SQLite file, `giftrr.db`, in the volume mounted on `/dat
 - "Given" is not a checkbox: a bought gift becomes given on the day of the occasion, and that is when you can score it.
 - A 29 February birthday is celebrated on the 28th in non-leap years.
 - A birthday gift is for one person; Christmas and "just because" gifts can be shared.
-- The language is chosen per device: your browser's language at first, then whatever you pick with the EN/FR button. Error messages and AI ideas follow it. Prices are in euros in both languages.
+- The language is chosen per device: your browser's language at first, then whatever you pick with the EN/FR button. Error messages and AI ideas follow it.
+- The currency is shared by every device: pick it at the bottom of the People screen. Changing it converts nothing, it only changes how prices are written.
 - Adding a language means one dictionary in [`client/src/i18n.ts`](client/src/i18n.ts) and one in [`server/src/messages.ts`](server/src/messages.ts), plus the AI prompt in `server/src/ideas.ts`.
 
 ## Development

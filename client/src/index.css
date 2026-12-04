@@ -67,6 +67,9 @@ a.nav-me:hover, a.nav-me[aria-current='page'] { color: var(--ink); background: v
 .pill:hover { border-color: var(--ink); }
 
 /* ---- clair / sombre ---- */
+.currency { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.currency span { color: var(--muted); font-size: 14px; }
+.currency select { padding-top: 7px; padding-bottom: 7px; }
 .top-tools { margin-left: auto; align-self: center; display: flex; gap: 8px; }
 .lang-toggle { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-weight: 700; font-size: 12px; letter-spacing: 0.04em; }
 .lang-toggle:hover { border-color: var(--ink); }

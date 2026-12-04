@@ -1,8 +1,8 @@
 import { GiftLine } from '../components/GiftBits.tsx';
 import { buyWhen, defaultWhen } from '../giftForm.ts';
 import { t } from '../i18n.ts';
-import { formatDate, formatDayMonth, formatPrice, formatRating, inDays } from '../labels.ts';
-import { openGift, openPerson, useApp } from '../state.ts';
+import { CURRENCIES, currencyLabel, formatDate, formatDayMonth, formatPrice, formatRating, inDays } from '../labels.ts';
+import { appStore, openGift, openPerson, useApp } from '../state.ts';
 import { ageAt, average, daysUntil, giftDate, isGiven, nextBirthday, type Gift, type Person } from '../types.ts';
 
 function birthdayLine(p: Person, today: string): string | null {
@@ -14,6 +14,9 @@ function birthdayLine(p: Person, today: string): string | null {
 
 export function People() {
   const people = useApp((s) => s.people);
+  const currency = useApp((s) => s.currency);
+  // La devise du serveur peut ne pas être dans la liste proposée : on la montre quand même.
+  const currencies = CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES];
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
   return (
@@ -42,6 +45,9 @@ export function People() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <button type="button" className="btn" onClick={() => openPerson('new')}>{t.upcoming.addPerson}</button>
         <a className="link" href="/api/export" download>{t.people.export}</a>
+        <label className="select currency"><span>{t.people.currency}</span>
+          <select value={currency} onChange={(e) => void appStore.getState().saveCurrency(e.target.value)}>{currencies.map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}</select>
+        </label>
       </div>
     </div>
   );

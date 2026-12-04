@@ -35,7 +35,19 @@ export type Gift = {
   createdAt: number;
 };
 
-export type State = { people: Person[]; gifts: Gift[]; /** AAAA-MM-JJ, heure de Paris */ today: string; ai: boolean };
+export type State = { people: Person[]; gifts: Gift[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string };
+
+export const DEFAULT_CURRENCY = 'EUR';
+/** Vrai pour un code de devise que l'affichage sait écrire (« EUR », « usd » non : majuscules attendues). */
+export function validCurrency(code: unknown): code is string {
+  if (typeof code !== 'string' || !/^[A-Z]{3}$/.test(code)) return false;
+  try {
+    new Intl.NumberFormat('en', { style: 'currency', currency: code });
+    return Intl.supportedValuesOf('currency').includes(code);
+  } catch {
+    return false;
+  }
+}
 
 export type Idea = { title: string; why: string; price: number | null };
 export type IdeaRequest = { personId: number; occasion?: Occasion; budget?: number; hint?: string };

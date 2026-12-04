@@ -75,7 +75,7 @@ export function Ideas({ personId }: { personId?: number }) {
               {OCCASIONS.map((o) => <option key={o} value={o}>{t.occasion[o]}{o === suggested ? t.ideas.next : ''}</option>)}
             </select>
           </label>
-          <label><span>{t.ideas.budget}</span><input className="field" inputMode="decimal" placeholder={t.ideas.budgetExample} value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
+          <label><span>{t.ideas.budget}</span><input className="field" inputMode="decimal" placeholder={formatPrice(50)} value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
         </div>
         <label><span>{t.ideas.wish}</span><input className="field" placeholder={t.ideas.wishExample} maxLength={300} value={hint} onChange={(e) => setHint(e.target.value)} /></label>
         {noBirthday && <p className="muted hint" style={{ margin: 0 }}>{t.ideas.noBirthday(person.name)}</p>}

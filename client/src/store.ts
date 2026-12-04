@@ -1,6 +1,7 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Api, GiftInput, PersonInput } from './api.ts';
 import { lang, t } from './i18n.ts';
+import { setCurrency } from './labels.ts';
 import type { Gift, Person } from './types.ts';
 
 export type AppState = {
@@ -8,6 +9,8 @@ export type AppState = {
   gifts: Gift[];
   today: string;
   ai: boolean;
+  /** devise des prix, partagée par tous les appareils */
+  currency: string;
   loaded: boolean;
   /** message à montrer, déjà rédigé */
   error: string | null;
@@ -19,6 +22,8 @@ export type AppState = {
   rate(id: number, rating: number | null): Promise<void>;
   removeGift(id: number): Promise<void>;
   removePerson(id: number): Promise<void>;
+  /** Change la devise pour tout le monde. Ne convertit aucun prix. */
+  saveCurrency(code: string): Promise<void>;
   clearError(): void;
 };
 
@@ -28,10 +33,13 @@ export function createAppStore(api: Api): StoreApi<AppState> {
   return createStore<AppState>((set, get) => {
     const putGift = (g: Gift) => set({ gifts: get().gifts.some((x) => x.id === g.id) ? get().gifts.map((x) => (x.id === g.id ? g : x)) : [...get().gifts, g] });
     return {
-      people: [], gifts: [], today: '', ai: false, loaded: false, error: null,
+      people: [], gifts: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
       async load() {
         try {
-          set({ ...(await api.state()), loaded: true });
+          const state = await api.state();
+          // Avant d'afficher : les prix se rédigent dans cette devise.
+          setCurrency(state.currency);
+          set({ ...state, loaded: true });
         } catch {
           set({ loaded: true, error: t.errors.load });
         }
@@ -73,6 +81,15 @@ export function createAppStore(api: Api): StoreApi<AppState> {
           await get().load();
         } catch {
           set({ error: t.errors.removePerson });
+        }
+      },
+      async saveCurrency(code) {
+        try {
+          await api.setCurrency(code);
+          // On relit tout : chaque écran réécrit ses prix dans la nouvelle devise.
+          await get().load();
+        } catch (e) {
+          set({ error: e instanceof Error && e.message ? e.message : t.errors.currency });
         }
       },
       clearError: () => set({ error: null }),

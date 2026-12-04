@@ -37,6 +37,7 @@ export const api = {
   addGift: (g: GiftInput) => call<Gift>('POST', '/api/gifts', g),
   patchGift: (id: number, g: GiftInput) => call<Gift>('PATCH', `/api/gifts/${id}`, g),
   deleteGift: (id: number) => call<{ ok: true }>('DELETE', `/api/gifts/${id}`),
+  setCurrency: (currency: string) => call<{ currency: string }>('PATCH', '/api/settings', { currency }),
   ideas: (req: IdeaRequest) => call<{ ideas: Idea[] }>('POST', '/api/ideas', req),
 };
 export type Api = typeof api;

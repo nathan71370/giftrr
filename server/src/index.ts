@@ -5,6 +5,7 @@ import { createApp } from './app.ts';
 import { openDb } from './db.ts';
 import { createLlmIdeaMaker } from './ideas.ts';
 import { DEFAULT_TIME_ZONE, todayIn } from './occasions.ts';
+import { DEFAULT_CURRENCY, validCurrency } from './types.ts';
 
 const env = (k: string) => process.env[k]?.trim() || undefined;
 const port = Number(process.env.PORT ?? 3000);
@@ -21,13 +22,20 @@ try {
   process.exit(1);
 }
 
+// La devise de départ ; elle se change ensuite dans l'appli.
+const currency = (env('GIFTRR_CURRENCY') ?? DEFAULT_CURRENCY).toUpperCase();
+if (!validCurrency(currency)) {
+  console.error(`Unknown currency: "${currency}". Use an ISO 4217 code, for example EUR, USD or GBP.`);
+  process.exit(1);
+}
+
 const db = openDb(join(dataDir, 'giftrr.db'));
 const llmKey = env('LLM_API_KEY');
 const ideas = llmKey
   ? createLlmIdeaMaker({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' })
   : undefined;
-const app = createApp({ db, staticDir, ideas, timeZone });
+const app = createApp({ db, staticDir, ideas, timeZone, currency });
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, AI: ${ideas ? 'on' : 'off'}, time zone: ${timeZone})`);
+  console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, AI: ${ideas ? 'on' : 'off'}, time zone: ${timeZone}, currency: ${currency})`);
 });

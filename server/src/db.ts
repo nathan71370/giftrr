@@ -39,6 +39,8 @@ export function openDb(path: string): DatabaseSync {
       PRIMARY KEY (gift_id, person_id)
     );
     CREATE INDEX IF NOT EXISTS gift_people_person ON gift_people(person_id);
+    -- Réglages partagés par tous les appareils (la devise).
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   return db;
 }

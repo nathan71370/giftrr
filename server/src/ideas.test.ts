@@ -40,7 +40,7 @@ test('buildPrompt : la personne, ses goûts, son historique noté, rien des autr
   assert.match(user, /à ne pas reproposer :\n- Théière/);
   assert.doesNotMatch(user, /Perceuse/);
   assert.match(user, /son anniversaire/);
-  assert.match(user, /50 €/);
+  assert.match(user, /50 EUR/);
   assert.match(user, /pour la maison/);
   assert.match(system, /JSON/);
   assert.match(system, /en français/);
@@ -54,7 +54,10 @@ test('buildPrompt : en anglais, tout le texte et la consigne de langue changent'
   assert.match(user, /Weekend away, 2025, shared with Papa, scored 6\/10/);
   assert.match(user, /do not suggest again:\n- Teapot/);
   assert.match(user, /their birthday/);
-  assert.match(user, /€50/);
+  assert.match(user, /50 EUR/);
+  const usd = buildPrompt({ personId: 1, budget: 50 }, { people: [camille, papa], gifts, today: '2026-12-04', currency: 'USD' }, 'en');
+  assert.match(usd.user, /50 USD/);
+  assert.match(usd.system, /price in USD/);
   assert.match(system, /Write in English/);
   assert.doesNotMatch(system + user, /Personne|Budget :|français/);
 });

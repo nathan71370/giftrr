@@ -6,7 +6,7 @@ import { registerIdeas, type IdeaMaker } from './ideas.ts';
 import { messagesFor } from './messages.ts';
 import { DEFAULT_TIME_ZONE, todayIn } from './occasions.ts';
 import { allPeople, registerPeople } from './people.ts';
-import type { State } from './types.ts';
+import { DEFAULT_CURRENCY, validCurrency, type State } from './types.ts';
 
 export interface AppOptions {
   db: DatabaseSync;
@@ -16,10 +16,12 @@ export interface AppOptions {
   ideas?: IdeaMaker;
   /** fuseau qui décide de « aujourd'hui » (nom IANA) ; Europe/Paris par défaut */
   timeZone?: string;
+  /** devise de départ, tant que personne ne l'a changée dans l'appli ; EUR par défaut */
+  currency?: string;
 }
 
 /** Ce que reçoivent les modules de routes. */
-export type Ctx = { db: DatabaseSync; now: () => number; /** la date du jour, AAAA-MM-JJ, dans le fuseau choisi */ today: () => string; ideas?: IdeaMaker };
+export type Ctx = { db: DatabaseSync; now: () => number; /** la date du jour, AAAA-MM-JJ, dans le fuseau choisi */ today: () => string; ideas?: IdeaMaker; /** devise de départ */ currency: string };
 
 export const fail = (c: Context, status: 400 | 403 | 404 | 502 | 503, error: string, message?: string) => c.json({ error, message: message ?? error }, status);
 
@@ -35,8 +37,14 @@ export async function body(c: Context): Promise<Record<string, unknown>> {
 /** Texte libre facultatif : rogné, vide = absent, coupé à `max`. */
 export const text = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
+/** La devise choisie dans l'appli, sinon celle du serveur. */
+export function currencyOf(ctx: Ctx): string {
+  const row = ctx.db.prepare("SELECT value FROM settings WHERE key = 'currency'").get() as { value: string } | undefined;
+  return row && validCurrency(row.value) ? row.value : ctx.currency;
+}
+
 export function readState(ctx: Ctx): State {
-  return { people: allPeople(ctx.db), gifts: allGifts(ctx.db), today: ctx.today(), ai: !!ctx.ideas };
+  return { people: allPeople(ctx.db), gifts: allGifts(ctx.db), today: ctx.today(), ai: !!ctx.ideas, currency: currencyOf(ctx) };
 }
 
 /**
@@ -59,7 +67,7 @@ function crossSite(c: Context): boolean {
 export function createApp(opts: AppOptions): Hono {
   const { db, staticDir, now = () => Date.now() } = opts;
   const timeZone = opts.timeZone ?? DEFAULT_TIME_ZONE;
-  const ctx: Ctx = { db, now, today: () => todayIn(now(), timeZone), ideas: opts.ideas };
+  const ctx: Ctx = { db, now, today: () => todayIn(now(), timeZone), ideas: opts.ideas, currency: validCurrency(opts.currency) ? opts.currency : DEFAULT_CURRENCY };
   const app = new Hono();
   app.get('/api/health', (c) => c.json({ ok: true }));
 
@@ -74,7 +82,14 @@ export function createApp(opts: AppOptions): Hono {
   app.get('/api/export', (c) => {
     const s = readState(ctx);
     c.header('Content-Disposition', `attachment; filename="giftrr-${s.today}.json"`);
-    return c.json({ exportedAt: new Date(now()).toISOString(), people: s.people, gifts: s.gifts });
+    return c.json({ exportedAt: new Date(now()).toISOString(), currency: s.currency, people: s.people, gifts: s.gifts });
+  });
+  // Changer de devise ne convertit rien : seuls le symbole et l'écriture des prix changent.
+  app.patch('/api/settings', async (c) => {
+    const b = await body(c);
+    if (!validCurrency(b.currency)) return fail(c, 400, 'invalide', messagesFor(c).currency);
+    db.prepare("INSERT INTO settings (key, value) VALUES ('currency', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(b.currency);
+    return c.json({ currency: currencyOf(ctx) });
   });
   registerPeople(app, ctx);
   registerGifts(app, ctx);
