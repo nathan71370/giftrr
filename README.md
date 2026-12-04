@@ -4,122 +4,121 @@
 
 # Giftrr
 
-**Les cadeaux de la famille, année après année.**
+**Your family's gifts, year after year.**
 
-Ce qui est déjà acheté pour chaque anniversaire et pour Noël, ce qui a plu ou non, et des idées pour la prochaine fois.
+What is already bought for each birthday and for Christmas, what was a hit and what was not, and ideas for next time.
 
-[![Image Docker](https://github.com/nathan71370/giftrr/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/giftrr/actions/workflows/docker.yml)
-[![Licence MIT](https://img.shields.io/badge/licence-MIT-black)](LICENSE)
+[![Docker image](https://github.com/nathan71370/giftrr/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/giftrr/actions/workflows/docker.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 
 </div>
 
-![L'écran « À venir » : Noël et les anniversaires qui approchent, avec ce qui est déjà acheté](docs/screenshots/a-venir.png)
+![The "Upcoming" screen: Christmas and the next birthdays, with what is already bought](docs/screenshots/a-venir.png)
 
-> **In short (English).** Giftrr is a small self-hosted app to keep track of the gifts you give to your family: who, which occasion, which year, how much, and a score out of 10 once it has been given. It runs as a single Docker container with a SQLite file. The interface is in French only for now; translations are welcome.
+> **Note.** The interface is in French only for now, and prices are in euros. Translations are welcome.
 
-## Ce que ça fait
+## What it does
 
-- **À venir** : les occasions des douze prochains mois, de la plus proche à la plus lointaine, avec pour chaque personne ce qui est acheté, ou un « Rien d'acheté » bien visible.
-- **Trois occasions** : l'anniversaire et Noël reviennent chaque année à date fixe, le « plaisir d'offrir » porte sa propre date.
-- **Idée ou acheté** : chaque personne a sa boîte à idées ; un clic sur « Acheté » range l'idée dans la prochaine occasion.
-- **Une note sur 10** une fois le cadeau offert, pour se souvenir de ce qui a plu.
-- **Cadeaux communs** : un cadeau peut être pour plusieurs personnes ; il apparaît chez chacune et son prix n'est compté qu'une fois.
-- **Année par année** : le total dépensé et tous les cadeaux, par occasion.
-- **Des idées par IA** (facultatif) : un petit modèle propose des cadeaux à partir des goûts de la personne et de ce qui a déjà plu, sans jamais reproposer l'existant.
-- Clair et sombre, pensé pour le téléphone, installable comme une application.
+- **Upcoming**: the occasions of the next twelve months, nearest first, showing for each person what is bought, or a clearly visible "nothing bought yet".
+- **Three occasions**: birthdays and Christmas come back every year on a fixed date; a "just because" gift carries its own date.
+- **Idea or bought**: each person has an idea box; one click on "Bought" files the idea under their next occasion.
+- **A score out of 10** once the gift has been given, to remember what went down well.
+- **Shared gifts**: a gift can be for several people; it shows up for each of them and its price is counted once.
+- **Year by year**: the total spent and every gift, grouped by occasion.
+- **AI ideas** (optional): a small model suggests gifts from the person's tastes and from what they liked before, and never suggests something already on the list.
+- Light and dark themes, designed for phones, installable as an app.
 
-| Année par année | La fiche d'une personne |
+| Year by year | A person's page |
 | --- | --- |
-| ![Les cadeaux de 2025 par occasion, avec leur note](docs/screenshots/annees.png) | ![Les goûts de Camille, sa boîte à idées et son historique](docs/screenshots/personne.png) |
+| ![The gifts of 2025 by occasion, with their scores](docs/screenshots/annees.png) | ![Camille's tastes, idea box and history](docs/screenshots/personne.png) |
 
-| Thème sombre | Sur téléphone |
+| Dark theme | On a phone |
 | --- | --- |
-| ![L'écran « À venir » en sombre](docs/screenshots/sombre.png) | ![L'accueil et le formulaire d'un cadeau sur téléphone](docs/screenshots/telephone.png) |
+| ![The "Upcoming" screen in dark mode](docs/screenshots/sombre.png) | ![The home screen and the gift form on a phone](docs/screenshots/telephone.png) |
 
-## Installation
+## Install
 
-Il faut Docker, rien d'autre. L'image est déjà construite (`linux/amd64` et `linux/arm64`).
+You need Docker and nothing else. The image is prebuilt for `linux/amd64` and `linux/arm64`.
 
 ```bash
 docker run -d --name giftrr -p 3000:3000 -v giftrr-data:/data ghcr.io/nathan71370/giftrr:latest
 ```
 
-Puis ouvre http://localhost:3000. Avec Docker Compose, récupère [`compose.yaml`](compose.yaml) et lance :
+Then open http://localhost:3000. With Docker Compose, grab [`compose.yaml`](compose.yaml) and run:
 
 ```bash
 docker compose up -d
 ```
 
-Pour essayer avec une famille fictive (sur une base vide uniquement) :
+To try it with a made-up family (on an empty database only):
 
 ```bash
 docker exec giftrr node server/dist/seed.js
 ```
 
 > [!WARNING]
-> **Giftrr n'a pas de connexion.** Quiconque atteint l'adresse peut tout lire et tout modifier. Garde-le sur ton réseau local ou derrière un VPN (Tailscale, WireGuard…), ou place-le derrière un proxy qui demande un mot de passe. Ne l'expose jamais tel quel sur Internet.
+> **Giftrr has no login.** Anyone who can reach the address can read and change everything. Keep it on your local network or behind a VPN (Tailscale, WireGuard…), or put it behind a proxy that asks for a password. Never expose it to the Internet as is.
 
-### Derrière Traefik
+### Behind Traefik
 
-[`compose.traefik.yaml`](compose.traefik.yaml) ne publie aucun port et laisse Traefik router ton nom d'hôte :
+[`compose.traefik.yaml`](compose.traefik.yaml) publishes no port and lets Traefik route your hostname:
 
 ```bash
-GIFTRR_HOST=cadeaux.exemple.fr docker compose -f compose.traefik.yaml up -d
+GIFTRR_HOST=gifts.example.com docker compose -f compose.traefik.yaml up -d
 ```
 
-Le réseau et le point d'entrée de Traefik se règlent par `TRAEFIK_NETWORK` et `TRAEFIK_ENTRYPOINT`. Pour protéger l'accès, ajoute un middleware d'authentification (`basicAuth`, `forwardAuth`) au routeur `giftrr`.
+Traefik's network and entrypoint are set with `TRAEFIK_NETWORK` and `TRAEFIK_ENTRYPOINT`. To protect access, add an authentication middleware (`basicAuth`, `forwardAuth`) to the `giftrr` router.
 
-## Réglages
+## Configuration
 
-Tout est facultatif. Les variables se posent dans l'environnement ou dans un fichier `.env` à côté du fichier Compose (modèle : [`.env.example`](.env.example)).
+Everything is optional. Set the variables in the environment or in a `.env` file next to the Compose file (template: [`.env.example`](.env.example)).
 
-| Variable | Sert à | Par défaut |
+| Variable | Purpose | Default |
 | --- | --- | --- |
-| `GIFTRR_PORT` | port publié sur la machine (`compose.yaml`) | `3000` |
-| `GIFTRR_TZ` | fuseau qui décide de « aujourd'hui » : un cadeau devient « offert » à minuit, heure locale | `Europe/Paris` |
-| `LLM_API_KEY` | clé de l'IA à idées ; sans elle, seul l'écran Idées est éteint | aucune |
-| `LLM_BASE_URL` | adresse d'un service « compatible OpenAI » | Groq |
-| `LLM_MODEL` | modèle à utiliser | `openai/gpt-oss-20b` |
-| `GIFTRR_HOST` | nom d'hôte (`compose.traefik.yaml`, obligatoire dans ce cas) | aucun |
-| `TRAEFIK_NETWORK`, `TRAEFIK_ENTRYPOINT` | réseau Docker et point d'entrée de Traefik | `traefik`, `websecure` |
+| `GIFTRR_PORT` | port published on the host (`compose.yaml`) | `3000` |
+| `GIFTRR_TZ` | time zone that decides what "today" is: a gift becomes "given" at midnight, local time | `Europe/Paris` |
+| `LLM_API_KEY` | key for the AI ideas; without it, only the Ideas screen is switched off | none |
+| `LLM_BASE_URL` | address of an OpenAI-compatible service | Groq |
+| `LLM_MODEL` | model to use | `openai/gpt-oss-20b` |
+| `GIFTRR_HOST` | hostname (`compose.traefik.yaml`, required there) | none |
+| `TRAEFIK_NETWORK`, `TRAEFIK_ENTRYPOINT` | Traefik's Docker network and entrypoint | `traefik`, `websecure` |
 
-### L'IA à idées
+### AI ideas
 
-Elle fonctionne avec n'importe quel service qui parle l'API d'OpenAI : [Groq](https://console.groq.com/keys) (clé gratuite, réglage par défaut), OpenAI, OpenRouter, ou un [Ollama](https://ollama.com) chez toi (`LLM_BASE_URL=http://ollama:11434/v1`, une clé quelconque).
+It works with any service that speaks the OpenAI API: [Groq](https://console.groq.com/keys) (free key, the default), OpenAI, OpenRouter, or an [Ollama](https://ollama.com) at home (`LLM_BASE_URL=http://ollama:11434/v1`, any key).
 
-À chaque demande, Giftrr envoie à ce service le prénom, l'âge, le lien, les goûts et l'historique des cadeaux de la personne choisie, et rien d'autre. Si tu ne veux rien envoyer à l'extérieur, laisse la clé vide ou pointe vers un modèle local.
+On each request, Giftrr sends that service the first name, age, relationship, tastes and gift history of the chosen person, and nothing else. If you do not want anything to leave your network, leave the key empty or point to a local model.
 
-## Données et sauvegarde
+## Data and backup
 
-Tout tient dans un fichier SQLite, `giftrr.db`, dans le volume monté sur `/data`. Pour le sauvegarder, copie ce volume, ou utilise **Personnes → Exporter mes données**, qui télécharge toute la base en JSON. Il n'y a pas d'import : l'export sert d'archive lisible.
+Everything lives in one SQLite file, `giftrr.db`, in the volume mounted on `/data`. To back it up, copy that volume, or use **Personnes → Exporter mes données**, which downloads the whole database as JSON. There is no import: the export is a readable archive.
 
-## Bon à savoir
+## Good to know
 
-- « Offert » ne se coche pas : un cadeau acheté devient offert le jour de l'occasion, et c'est à ce moment qu'on peut le noter.
-- Un anniversaire du 29 février se fête le 28 les années non bissextiles.
-- Un cadeau d'anniversaire est pour une seule personne ; Noël et plaisir d'offrir acceptent les cadeaux communs.
-- Les prix sont en euros et l'interface est en français.
+- "Given" is not a checkbox: a bought gift becomes given on the day of the occasion, and that is when you can score it.
+- A 29 February birthday is celebrated on the 28th in non-leap years.
+- A birthday gift is for one person; Christmas and "just because" gifts can be shared.
 
-## Développement
+## Development
 
-Node 24. Le serveur est en [Hono](https://hono.dev) avec `node:sqlite`, le client en React et Vite, sans bibliothèque de composants.
+Node 24. The server is [Hono](https://hono.dev) with `node:sqlite`; the client is React and Vite, with no component library.
 
 ```bash
 npm install
-npm run seed       # famille de démonstration (base vide seulement)
-npm run dev        # client sur http://localhost:5187, API sur le port 3007
+npm run seed       # demo family (empty database only)
+npm run dev        # client on http://localhost:5187, API on port 3007
 npm test
 npm run typecheck
 ```
 
-Pour construire l'image toi-même au lieu de la tirer :
+To build the image yourself instead of pulling it:
 
 ```bash
 docker compose -f compose.yaml -f compose.build.yaml up -d --build
 ```
 
-Les contributions sont les bienvenues : ouvre un ticket pour en discuter, puis une demande de fusion avec ses tests.
+Contributions are welcome: open an issue to discuss it, then a pull request with its tests.
 
-## Licence
+## License
 
 [MIT](LICENSE).
