@@ -1,0 +1,42 @@
+# Giftrr derrière Traefik : aucun port publié, Traefik route le nom d'hôte vers le conteneur.
+#
+#   GIFTRR_HOST=cadeaux.exemple.fr docker compose -f compose.traefik.yaml up -d
+#
+# Réglages (dans un fichier .env à côté, ou dans l'environnement) :
+#   GIFTRR_HOST          obligatoire, le nom d'hôte servi
+#   TRAEFIK_NETWORK      réseau Docker externe de Traefik (défaut : traefik)
+#   TRAEFIK_ENTRYPOINT   point d'entrée HTTPS (défaut : websecure)
+#
+# Giftrr n'a PAS de connexion : ne le route que sur un Traefik joignable de ton réseau privé
+# ou de ton VPN, ou ajoute un middleware d'authentification (basicAuth, forwardAuth…).
+services:
+  giftrr:
+    image: ghcr.io/nathan71370/giftrr:latest
+    container_name: giftrr
+    restart: unless-stopped
+    environment:
+      GIFTRR_TZ: "${GIFTRR_TZ:-Europe/Paris}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://api.groq.com/openai/v1}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+    volumes:
+      - giftrr-data:/data
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
+      - "traefik.http.routers.giftrr.rule=Host(`${GIFTRR_HOST:?Indique GIFTRR_HOST, le nom d'hôte de Giftrr}`)"
+      - "traefik.http.routers.giftrr.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.giftrr.tls=true"
+      # Si ton Traefik obtient ses certificats par un résolveur (Let's Encrypt…), décommente et nomme-le :
+      # - "traefik.http.routers.giftrr.tls.certresolver=letsencrypt"
+      - "traefik.http.services.giftrr.loadbalancer.server.port=3000"
+
+volumes:
+  giftrr-data:
+
+networks:
+  traefik:
+    external: true
+    name: "${TRAEFIK_NETWORK:-traefik}"

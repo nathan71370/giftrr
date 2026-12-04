@@ -1,0 +1,40 @@
+import type { Gift, Idea, IdeaRequest, Person, State } from './types.ts';
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'Connexion impossible. Vérifie ton réseau.');
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, data?.message ?? `Erreur ${res.status}`);
+  return data as T;
+}
+
+export type PersonInput = Partial<Omit<Person, 'id'>>;
+export type GiftInput = Partial<Omit<Gift, 'id' | 'createdAt'>>;
+
+export const api = {
+  state: () => call<State>('GET', '/api/state'),
+  addPerson: (p: PersonInput) => call<Person>('POST', '/api/people', p),
+  patchPerson: (id: number, p: PersonInput) => call<Person>('PATCH', `/api/people/${id}`, p),
+  deletePerson: (id: number) => call<{ ok: true }>('DELETE', `/api/people/${id}`),
+  addGift: (g: GiftInput) => call<Gift>('POST', '/api/gifts', g),
+  patchGift: (id: number, g: GiftInput) => call<Gift>('PATCH', `/api/gifts/${id}`, g),
+  deleteGift: (id: number) => call<{ ok: true }>('DELETE', `/api/gifts/${id}`),
+  ideas: (req: IdeaRequest) => call<{ ideas: Idea[] }>('POST', '/api/ideas', req),
+};
+export type Api = typeof api;

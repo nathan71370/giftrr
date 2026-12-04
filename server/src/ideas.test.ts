@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { rig } from './apptest.ts';
+import { buildPrompt, cleanIdeas, createLlmIdeaMaker } from './ideas.ts';
+import type { Gift, Person } from './types.ts';
+
+test('cleanIdeas : ne lève jamais, quelle que soit la réponse', () => {
+  assert.deepEqual(cleanIdeas('n’importe quoi', []), []);
+  assert.deepEqual(cleanIdeas(null, []), []);
+  assert.deepEqual(cleanIdeas({ ideas: 'non' }, []), []);
+  assert.deepEqual(cleanIdeas({ ideas: [null, 3, {}, { title: '   ' }] }, []), []);
+});
+
+test('cleanIdeas : doublons et cadeaux déjà connus retirés, six au plus, prix nettoyé', () => {
+  const raw = { ideas: [
+    { title: 'Écharpe en laine', why: 'x', price: 40 },
+    { title: 'Carnet de voyage', why: 'Elle aime écrire', price: '25 €' },
+    { title: 'carnet de  VOYAGE', why: 'doublon' },
+    ...Array.from({ length: 8 }, (_, i) => ({ title: `Idée ${i}`, why: '', price: 10.4 })),
+  ] };
+  const out = cleanIdeas(raw, ['echarpe en LAINE']);
+  assert.equal(out.length, 6);
+  assert.deepEqual(out[0], { title: 'Carnet de voyage', why: 'Elle aime écrire', price: null });
+  assert.deepEqual(out[1], { title: 'Idée 0', why: '', price: 10 });
+  assert.equal(cleanIdeas([{ title: 'Tableau nu accepté' }], []).length, 1);
+});
+
+const camille: Person = { id: 1, name: 'Camille', birthDay: 12, birthMonth: 1, birthYear: 1996, relation: 'compagne', tastes: 'thé, randonnée' };
+const papa: Person = { id: 2, name: 'Papa', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null };
+const g = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'x', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: null, place: null, note: null, rating: null, createdAt: 0, ...o });
+
+test('buildPrompt : la personne, ses goûts, son historique noté, rien des autres', () => {
+  const gifts = [g({ title: 'Sac à dos', rating: 9 }), g({ id: 2, title: 'Perceuse', personIds: [2] }), g({ id: 3, title: 'Théière', status: 'idea', occasion: null, year: null }), g({ id: 4, title: 'Week-end', personIds: [1, 2], rating: 6 })];
+  const { system, user } = buildPrompt({ personId: 1, occasion: 'birthday', budget: 50, hint: 'quelque chose pour la maison' }, { people: [camille, papa], gifts, today: '2026-12-04' });
+  assert.match(user, /Camille, 30 ans/);
+  assert.match(user, /compagne/);
+  assert.match(user, /thé, randonnée/);
+  assert.match(user, /Sac à dos, 2025, noté 9\/10/);
+  assert.match(user, /Week-end, 2025, commun avec Papa, noté 6\/10/);
+  assert.match(user, /à ne pas reproposer :\n- Théière/);
+  assert.doesNotMatch(user, /Perceuse/);
+  assert.match(user, /son anniversaire/);
+  assert.match(user, /50 €/);
+  assert.match(user, /pour la maison/);
+  assert.match(system, /JSON/);
+});
+
+test('route : personne inconnue, IA absente, IA en panne, réponse nettoyée', async () => {
+  const sans = rig();
+  await sans.post('/api/people', { name: 'Camille' });
+  assert.equal((await sans.post('/api/ideas', { personId: 9 })).status, 404);
+  const off = await sans.post('/api/ideas', { personId: 1 });
+  assert.equal(off.status, 503);
+  assert.match(off.body.message, /clé/);
+
+  const panne = rig({ ideas: { suggest: async () => { throw new Error('boum'); } } });
+  await panne.post('/api/people', { name: 'Camille' });
+  const ko = await panne.post('/api/ideas', { personId: 1 });
+  assert.equal(ko.status, 502);
+  assert.match(ko.body.message, /réessaie plus tard/);
+
+  let seen = '';
+  const ok = rig({ ideas: { suggest: async (p) => { seen = p.user; return { ideas: [{ title: 'Théière', why: 'déjà en idée' }, { title: 'Gourde isotherme', why: 'Pour ses randonnées', price: 30 }] }; } } });
+  await ok.post('/api/people', { name: 'Camille' });
+  await ok.post('/api/gifts', { title: 'théière', personIds: [1] });
+  assert.equal((await ok.get('/api/state')).body.ai, true);
+  const res = await ok.post('/api/ideas', { personId: 1, occasion: 'christmas', budget: 40 });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.ideas, [{ title: 'Gourde isotherme', why: 'Pour ses randonnées', price: 30 }]);
+  assert.match(seen, /Noël/);
+
+  const vide = rig({ ideas: { suggest: async () => 'du texte' } });
+  await vide.post('/api/people', { name: 'Camille' });
+  assert.deepEqual((await vide.post('/api/ideas', { personId: 1 })).body, { ideas: [] });
+});
+
+test('createLlmIdeaMaker : bonne adresse, clé en en-tête, JSON décodé, texte autour → null', async () => {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const answer = (content: string, status = 200) => (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init! });
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status });
+  }) as typeof fetch;
+  const maker = createLlmIdeaMaker({ baseUrl: 'https://api.groq.com/openai/v1/', apiKey: 'cle-de-test', model: 'm', fetch: answer('{"ideas":[]}') });
+  assert.deepEqual(await maker.suggest({ system: 's', user: 'u' }), { ideas: [] });
+  assert.equal(calls[0].url, 'https://api.groq.com/openai/v1/chat/completions');
+  assert.equal((calls[0].init.headers as Record<string, string>).Authorization, 'Bearer cle-de-test');
+  const bavard = createLlmIdeaMaker({ baseUrl: 'https://x', apiKey: 'k', model: 'm', fetch: answer('Voici : {"ideas":[]} bonne journée') });
+  assert.equal(await bavard.suggest({ system: 's', user: 'u' }), null);
+  const ko = createLlmIdeaMaker({ baseUrl: 'https://x', apiKey: 'k', model: 'm', fetch: answer('', 429) });
+  await assert.rejects(() => ko.suggest({ system: 's', user: 'u' }), /429/);
+});

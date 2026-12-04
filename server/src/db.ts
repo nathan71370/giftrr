@@ -1,0 +1,44 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+export function openDb(path: string): DatabaseSync {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS people (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      birth_day INTEGER,
+      birth_month INTEGER,
+      birth_year INTEGER,
+      relation TEXT,
+      tastes TEXT,
+      created_at INTEGER NOT NULL
+    );
+    -- Une idée ou un cadeau acheté. « Offert » se déduit de la date de l'occasion, il n'est pas stocké.
+    CREATE TABLE IF NOT EXISTS gifts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('idea', 'bought')),
+      occasion TEXT CHECK (occasion IN ('birthday', 'christmas', 'treat')),
+      year INTEGER,
+      -- seulement pour un plaisir d'offrir ; anniversaire et Noël se calculent
+      date TEXT,
+      price REAL,
+      place TEXT,
+      note TEXT,
+      rating REAL,
+      created_at INTEGER NOT NULL
+    );
+    -- Une ligne par destinataire : plusieurs pour un cadeau commun.
+    CREATE TABLE IF NOT EXISTS gift_people (
+      gift_id INTEGER NOT NULL REFERENCES gifts(id) ON DELETE CASCADE,
+      person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+      PRIMARY KEY (gift_id, person_id)
+    );
+    CREATE INDEX IF NOT EXISTS gift_people_person ON gift_people(person_id);
+  `);
+  return db;
+}

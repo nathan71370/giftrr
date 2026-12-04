@@ -1,0 +1,25 @@
+import { useStore } from 'zustand';
+import { createStore } from 'zustand/vanilla';
+import { api } from './api.ts';
+import { createAppStore, type AppState } from './store.ts';
+import type { Gift, Occasion } from './types.ts';
+
+export const appStore = createAppStore(api);
+export const useApp = <T,>(pick: (s: AppState) => T): T => useStore(appStore, pick);
+
+/** Ce avec quoi s'ouvre le formulaire d'un cadeau : un cadeau existant, ou des valeurs de départ. */
+export type GiftSeed = { gift?: Gift; personIds?: number[]; status?: 'idea' | 'bought'; occasion?: Occasion | null; year?: number | null; date?: string | null };
+
+type Ui = {
+  gift: GiftSeed | null;
+  /** fiche d'une personne : son identifiant, ou 'new' */
+  person: number | 'new' | null;
+  /** cadeau en cours de notation */
+  rating: number | null;
+};
+export const uiStore = createStore<Ui>(() => ({ gift: null, person: null, rating: null }));
+export const useUi = <T,>(pick: (s: Ui) => T): T => useStore(uiStore, pick);
+export const openGift = (seed: GiftSeed) => uiStore.setState({ gift: seed });
+export const openPerson = (id: number | 'new') => uiStore.setState({ person: id });
+export const openRating = (id: number) => uiStore.setState({ rating: id });
+export const closeAll = () => uiStore.setState({ gift: null, person: null, rating: null });

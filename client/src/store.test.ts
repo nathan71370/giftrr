@@ -1,0 +1,54 @@
+import { expect, test, vi } from 'vitest';
+import { ApiError, type Api } from './api.ts';
+import { createAppStore } from './store.ts';
+import type { Gift } from './types.ts';
+
+const gift: Gift = { id: 1, personIds: [1], title: 'Sac', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: 120, place: null, note: null, rating: null, createdAt: 0 };
+const fakeApi = (over: Partial<Api>): Api => ({
+  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null }], gifts: [gift], today: '2026-12-04', ai: false }),
+  addPerson: vi.fn(), patchPerson: vi.fn(), deletePerson: vi.fn(), addGift: vi.fn(), patchGift: vi.fn(), deleteGift: vi.fn(), ideas: vi.fn(),
+  ...over,
+} as Api);
+
+test('rate : la note s’affiche tout de suite, puis celle du serveur', async () => {
+  let release!: (g: Gift) => void;
+  const store = createAppStore(fakeApi({ patchGift: () => new Promise<Gift>((r) => { release = r; }) }));
+  await store.getState().load();
+  const pending = store.getState().rate(1, 8);
+  expect(store.getState().gifts[0].rating).toBe(8);
+  release({ ...gift, rating: 8 });
+  await pending;
+  expect(store.getState().gifts[0].rating).toBe(8);
+  expect(store.getState().error).toBeNull();
+});
+
+test('rate : retour en arrière et message si l’enregistrement échoue', async () => {
+  const store = createAppStore(fakeApi({ patchGift: async () => { throw new ApiError(400, 'Tu pourras noter ce cadeau une fois offert.'); } }));
+  await store.getState().load();
+  await store.getState().rate(1, 8);
+  expect(store.getState().gifts[0].rating).toBeNull();
+  expect(store.getState().error).toBe('Tu pourras noter ce cadeau une fois offert.');
+});
+
+test('removeGift : le cadeau revient si la suppression échoue', async () => {
+  const store = createAppStore(fakeApi({ deleteGift: async () => { throw new ApiError(0, 'réseau'); } }));
+  await store.getState().load();
+  await store.getState().removeGift(1);
+  expect(store.getState().gifts).toHaveLength(1);
+  expect(store.getState().error).toMatch(/supprimé/);
+});
+
+test('saveGift : ajoute ou remplace, et laisse passer l’erreur au formulaire', async () => {
+  const store = createAppStore(fakeApi({ addGift: async () => ({ ...gift, id: 2, title: 'Livre' }), patchGift: async () => { throw new ApiError(400, 'Donne un nom à ce cadeau.'); } }));
+  await store.getState().load();
+  await store.getState().saveGift({ title: 'Livre', personIds: [1] });
+  expect(store.getState().gifts.map((g) => g.title)).toEqual(['Sac', 'Livre']);
+  await expect(store.getState().saveGift({ title: '' }, 1)).rejects.toThrow('Donne un nom');
+});
+
+test('load en échec : message, et l’appli ne reste pas bloquée sur le chargement', async () => {
+  const store = createAppStore(fakeApi({ state: async () => { throw new ApiError(0, 'x'); } }));
+  await store.getState().load();
+  expect(store.getState().loaded).toBe(true);
+  expect(store.getState().error).toMatch(/charger/);
+});
