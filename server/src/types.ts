@@ -15,6 +15,8 @@ export type Person = {
   relation: string | null;
   /** goûts, tailles, ce qu'il ne faut pas offrir : lu par l'IA */
   tastes: string | null;
+  /** mode masqué : ses cadeaux et leurs montants sont cachés à l'écran, sur tous les appareils */
+  hidden: boolean;
 };
 
 export type Gift = {

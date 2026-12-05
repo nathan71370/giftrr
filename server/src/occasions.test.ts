@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { average, birthdayIn, daysUntil, fold, giftDate, isGiven, nextOccasion, todayIn, upcoming, validDayMonth, meanRating, sumPrices, yearTotal } from './occasions.ts';
 import type { Gift, Person } from './types.ts';
 
-const person = (id: number, name: string, day: number | null = null, month: number | null = null, year: number | null = null): Person => ({ id, name, birthDay: day, birthMonth: month, birthYear: year, relation: null, tastes: null });
+const person = (id: number, name: string, day: number | null = null, month: number | null = null, year: number | null = null): Person => ({ id, name, birthDay: day, birthMonth: month, birthYear: year, relation: null, tastes: null, hidden: false });
 let n = 0;
 const gift = (g: Partial<Gift> & { personIds: number[] }): Gift => ({ id: ++n, title: 'Cadeau', status: 'bought', occasion: 'christmas', year: 2026, date: null, price: null, place: null, note: null, rating: null, createdAt: 0, ...g });
 

@@ -1,4 +1,21 @@
 import { lang, setLang, t } from '../i18n.ts';
+import { CURRENCIES, currencyLabel, currencySymbol } from '../labels.ts';
+import { appStore, useApp } from '../state.ts';
+
+/** Bouton de devise : affiche le symbole en cours ; la liste s'ouvre au clic. Le choix vaut pour tous les appareils. */
+export function CurrencyToggle() {
+  const currency = useApp((s) => s.currency);
+  // La devise du serveur peut ne pas être dans la liste proposée : on la montre quand même.
+  const currencies = CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES];
+  return (
+    <label className="currency-toggle" title={t.currency}>
+      <span aria-hidden="true">{currencySymbol()}</span>
+      <select aria-label={t.currency} value={currency} onChange={(e) => void appStore.getState().saveCurrency(e.target.value)}>
+        {currencies.map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}
+      </select>
+    </label>
+  );
+}
 import { switchTheme, useTheme } from '../theme.ts';
 
 /** Bouton de langue : affiche la langue en cours, un clic passe à l'autre. */

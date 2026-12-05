@@ -26,8 +26,9 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Year by year**: the total spent and every gift, grouped by occasion, with filters by person and by occasion.
 - **Totals everywhere**: what each upcoming occasion costs, per person too, and on a person's page a total and an average score per year or per occasion.
 - **AI ideas** (optional): a small model suggests gifts from the person's tastes and from what they liked before, and never suggests something already on the list.
+- **Hidden mode**: hide one person's gifts and prices on every screen, for when they look at the app with you.
 - **English and French**: the interface follows your browser's language, and a button switches between the two.
-- **Your currency**: euros by default, changed in one click on the People screen.
+- **Your currency**: euros by default, changed in one click at the top right.
 - Light and dark themes, designed for phones, installable as an app.
 
 | Year by year | A person's page |
@@ -104,7 +105,7 @@ Everything lives in one SQLite file, `giftrr.db`, in the volume mounted on `/dat
 - A 29 February birthday is celebrated on the 28th in non-leap years.
 - A birthday gift is for one person; Christmas and "just because" gifts can be shared.
 - The language is chosen per device: your browser's language at first, then whatever you pick with the EN/FR button. Error messages and AI ideas follow it.
-- The currency is shared by every device: pick it at the bottom of the People screen. Changing it converts nothing, it only changes how prices are written.
+- The currency is shared by every device: pick it with the button at the top right. Changing it converts nothing, it only changes how prices are written.
 - Adding a language means one dictionary in [`client/src/i18n.ts`](client/src/i18n.ts) and one in [`server/src/messages.ts`](server/src/messages.ts), plus the AI prompt in `server/src/ideas.ts`.
 
 ## Development

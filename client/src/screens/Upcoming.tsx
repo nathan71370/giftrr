@@ -1,4 +1,4 @@
-import { GiftLine } from '../components/GiftBits.tsx';
+import { GiftLine, useMask } from '../components/GiftBits.tsx';
 import { t } from '../i18n.ts';
 import { formatDate, formatPrice, inDays, names } from '../labels.ts';
 import { openGift, openPerson, useApp } from '../state.ts';
@@ -19,7 +19,9 @@ function Row({ card, row, solo }: { card: Card; row: UpcomingRow; solo: boolean 
   const add = () => openGift(card.kind === 'treat'
     ? { personIds: [row.person.id], status: 'bought', occasion: 'treat', date: card.date }
     : { personIds: [row.person.id], status: 'bought', occasion: card.kind, year: card.year });
-  const spent = sumPrices(row.bought);
+  const mask = useMask();
+  const hidden = mask.person(row.person.id);
+  const spent = hidden ? 0 : sumPrices(row.bought.filter((g) => !mask.gift(g)));
   return (
     <li className={solo ? 'occ-row solo' : 'occ-row'}>
       {!solo && (
@@ -30,14 +32,15 @@ function Row({ card, row, solo }: { card: Card; row: UpcomingRow; solo: boolean 
         </a>
       )}
       <div className="occ-gifts">
-        {row.bought.length === 0 && <span className="nothing">{t.upcoming.nothing}</span>}
-        {row.bought.map((g) => (
+        {hidden && <span className="masked-chip">{t.mask.row}</span>}
+        {!hidden && row.bought.length === 0 && <span className="nothing">{t.upcoming.nothing}</span>}
+        {!hidden && row.bought.map((g) => mask.gift(g) ? <span key={g.id} className="masked-chip">{t.mask.gift}</span> : (
           <button type="button" key={g.id} className="gift-chip" onClick={() => openGift({ gift: g })}>
             <span>{g.title}</span>
             {(g.price !== null || g.personIds.length > 1) && <small>{[g.personIds.length > 1 ? t.gift.shared : '', g.price !== null ? formatPrice(g.price) : ''].filter(Boolean).join(' · ')}</small>}
           </button>
         ))}
-        {row.ideas > 0 && <a className="ideas-count" href={`#/personne/${row.person.id}`}>{t.upcoming.ideasWaiting(row.ideas)}</a>}
+        {!hidden && row.ideas > 0 && <a className="ideas-count" href={`#/personne/${row.person.id}`}>{t.upcoming.ideasWaiting(row.ideas)}</a>}
       </div>
       <button type="button" className="plus" onClick={add} aria-label={t.upcoming.addFor(row.person.name, cardTitle(card))}><Plus /></button>
     </li>
@@ -45,6 +48,7 @@ function Row({ card, row, solo }: { card: Card; row: UpcomingRow; solo: boolean 
 }
 
 export function Upcoming() {
+  const mask = useMask();
   const people = useApp((s) => s.people);
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
@@ -59,7 +63,7 @@ export function Upcoming() {
   }
   const cards = upcoming({ people, gifts, today });
   const toRate = gifts
-    .filter((g) => g.rating === null && isGiven(g, people, today))
+    .filter((g) => g.rating === null && isGiven(g, people, today) && !mask.gift(g))
     .sort((a, b) => (giftDate(b, people) ?? '').localeCompare(giftDate(a, people) ?? ''));
   return (
     <div className="page">
@@ -73,7 +77,7 @@ export function Upcoming() {
       )}
       {cards.map((card) => {
         // Le total de l'occasion : chaque cadeau une seule fois, même commun à plusieurs personnes.
-        const total = sumPrices(card.rows.flatMap((r) => r.bought));
+        const total = sumPrices(card.rows.flatMap((r) => r.bought).filter((g) => !mask.gift(g)));
         return (
         <section key={card.key} className={card.days <= 30 ? 'occ occ-soon' : 'occ'}>
           <header className="occ-head">

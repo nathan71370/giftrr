@@ -67,9 +67,16 @@ a.nav-me:hover, a.nav-me[aria-current='page'] { color: var(--ink); background: v
 .pill:hover { border-color: var(--ink); }
 
 /* ---- clair / sombre ---- */
-.currency { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
-.currency span { color: var(--muted); font-size: 14px; }
-.currency select { padding-top: 7px; padding-bottom: 7px; }
+.currency-toggle { position: relative; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 9px; flex: none; border: 1px solid var(--line); border-radius: 19px; background: var(--surface); color: var(--ink); font-weight: 700; font-size: 13px; }
+.currency-toggle:hover { border-color: var(--ink); }
+.currency-toggle:focus-within { outline: 2px solid var(--action); outline-offset: 2px; }
+.currency-toggle select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.masked b { font-weight: 500; font-style: italic; color: var(--muted); }
+.masked-chip { padding: 5px 11px; border: 1px dashed var(--line); border-radius: 10px; font-size: 14px; font-style: italic; color: var(--muted); }
+.switch { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; }
+.switch input { width: 18px; height: 18px; accent-color: var(--ink); }
+.switch b { font-weight: 600; }
+.switch small { grid-column: 2; font-size: 13px; color: var(--muted); }
 .top-tools { margin-left: auto; align-self: center; display: flex; gap: 8px; }
 .lang-toggle { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-weight: 700; font-size: 12px; letter-spacing: 0.04em; }
 .lang-toggle:hover { border-color: var(--ink); }
@@ -223,8 +230,7 @@ button.sticker:hover { transform: rotate(0deg) scale(1.06); }
 .seg-inline button { padding: 6px 14px; font-size: 13.5px; }
 .block-sum { display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
 .block-sum .sticker { min-width: 30px; padding: 4px 6px 3px; font-size: 13px; }
-.line-dated { grid-template-columns: 104px minmax(0, 1fr) auto auto; }
-.line-dated .line-date { white-space: nowrap; }
+
 .occ-gifts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .gift-chip { display: inline-flex; align-items: baseline; gap: 8px; max-width: 100%; padding: 5px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); font-size: 14px; font-weight: 500; text-align: left; }
 .gift-chip:hover { border-color: var(--ink); }
@@ -240,6 +246,9 @@ button.sticker:hover { transform: rotate(0deg) scale(1.06); }
 .lines { display: grid; }
 .line { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .line:first-child { border-top: 0; }
+/* Date avec son année : colonne plus large. Doit rester après .line, qui fixe la largeur par défaut. */
+.line-dated { grid-template-columns: 104px minmax(0, 1fr) auto auto; }
+.line-date { white-space: nowrap; }
 .line-date { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .line-main { display: grid; gap: 1px; min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
 .line-main b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { LangToggle, ThemeToggle } from './components/ThemeToggle.tsx';
+import { CurrencyToggle, LangToggle, ThemeToggle } from './components/ThemeToggle.tsx';
 import { t } from './i18n.ts';
 import { useRoute, type Route } from './nav.ts';
 import { Ideas } from './screens/Ideas.tsx';
@@ -85,7 +85,7 @@ export function App() {
         <header className="top">
           <h1>{t.titles[route.name]}</h1>
           {route.name === 'person' && <a className="pill" href="#/personnes">{t.everyone}</a>}
-          <div className="top-tools"><LangToggle /><ThemeToggle /></div>
+          <div className="top-tools"><CurrencyToggle /><LangToggle /><ThemeToggle /></div>
         </header>
         <Screen route={route} />
       </main>

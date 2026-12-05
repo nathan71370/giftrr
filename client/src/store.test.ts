@@ -9,7 +9,7 @@ setLang('fr');
 
 const gift: Gift = { id: 1, personIds: [1], title: 'Sac', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: 120, place: null, note: null, rating: null, createdAt: 0 };
 const fakeApi = (over: Partial<Api>): Api => ({
-  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null }], gifts: [gift], today: '2026-12-04', ai: false, currency: 'EUR' }),
+  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null, hidden: false }], gifts: [gift], today: '2026-12-04', ai: false, currency: 'EUR' }),
   addPerson: vi.fn(), patchPerson: vi.fn(), deletePerson: vi.fn(), addGift: vi.fn(), patchGift: vi.fn(), deleteGift: vi.fn(), setCurrency: vi.fn(), ideas: vi.fn(),
   ...over,
 } as Api);

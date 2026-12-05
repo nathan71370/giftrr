@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GiftLine } from '../components/GiftBits.tsx';
+import { GiftLine, useMask } from '../components/GiftBits.tsx';
 import { t } from '../i18n.ts';
 import { byText, formatPrice } from '../labels.ts';
 import { openGift, useApp } from '../state.ts';
@@ -19,6 +19,10 @@ export function Years({ year }: { year?: number }) {
   const inYear = gifts.filter((g) => g.status === 'bought' && g.year === shown);
   const bought = inYear.filter((g) => (!person || g.personIds.includes(person.id)) && (!occasion || g.occasion === occasion));
   const filtered = !!person || occasion !== '';
+  // Les montants des cadeaux masqués ne comptent dans aucun total affiché.
+  const mask = useMask();
+  const visible = (list: typeof bought) => list.filter((g) => !mask.gift(g));
+  const someMasked = bought.some((g) => mask.gift(g));
   return (
     <div className="page">
       <div className="chips" role="group" aria-label={t.years.label}>
@@ -35,7 +39,7 @@ export function Years({ year }: { year?: number }) {
         </select></span>
         {filtered && <button type="button" className="link" onClick={() => { setPersonId(null); setOccasion(''); }}>{t.years.clear}</button>}
       </div>
-      <p className="year-total"><b>{formatPrice(sumPrices(bought))}</b><span className="muted">{t.years.giftsIn(bought.length, shown)}</span></p>
+      <p className="year-total"><b>{formatPrice(sumPrices(visible(bought)))}</b><span className="muted">{t.years.giftsIn(bought.length, shown)}{someMasked ? ` · ${t.mask.excluded}` : ''}</span></p>
       {bought.length === 0 && (
         <div className="empty">
           <p className="muted">{inYear.length === 0 ? t.years.none(shown) : t.years.noMatch(shown)}</p>
@@ -47,7 +51,7 @@ export function Years({ year }: { year?: number }) {
         if (list.length === 0) return null;
         return (
           <section key={o} className="block">
-            <div className="block-head"><h2>{t.occasions[o]}</h2><span className="muted">{formatPrice(sumPrices(list))}</span></div>
+            <div className="block-head"><h2>{t.occasions[o]}</h2>{visible(list).length > 0 && <span className="muted">{formatPrice(sumPrices(visible(list)))}</span>}</div>
             <ul className="lines">{list.map((g) => <GiftLine key={g.id} gift={g} forPerson={person?.id} />)}</ul>
           </section>
         );

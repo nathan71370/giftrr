@@ -42,5 +42,8 @@ export function openDb(path: string): DatabaseSync {
     -- Réglages partagés par tous les appareils (la devise).
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
+  // Bases créées avant le mode masqué.
+  const cols = db.prepare('PRAGMA table_info(people)').all() as { name: string }[];
+  if (!cols.some((c) => c.name === 'hidden')) db.exec('ALTER TABLE people ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
   return db;
 }

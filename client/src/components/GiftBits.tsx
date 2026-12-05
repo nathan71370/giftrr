@@ -1,7 +1,18 @@
 import { t } from '../i18n.ts';
 import { formatDate, formatDateYear, formatPrice, formatRating, names as joinNames } from '../labels.ts';
-import { openGift, openRating, useApp } from '../state.ts';
+import { openGift, openRating, useApp, useUi } from '../state.ts';
 import { giftDate, isGiven, type Gift } from '../types.ts';
+
+/**
+ * Le mode masqué : une personne masquée (et pas dévoilée sur cet appareil) cache ses cadeaux,
+ * y compris ceux qu'elle partage avec d'autres.
+ */
+export function useMask(): { person(id: number): boolean; gift(g: Gift): boolean } {
+  const people = useApp((s) => s.people);
+  const revealed = useUi((s) => s.revealed);
+  const masked = new Set(people.filter((p) => p.hidden && !revealed.includes(p.id)).map((p) => p.id));
+  return { person: (id) => masked.has(id), gift: (g) => g.personIds.some((id) => masked.has(id)) };
+}
 
 /** La pastille de note d'un cadeau offert, ou l'invitation à le noter. Rien tant qu'il n'est pas offert. */
 export function RatingBadge({ gift }: { gift: Gift }) {
@@ -23,7 +34,19 @@ export function GiftLine({ gift, forPerson, showOccasion, showYear }: { gift: Gi
   const people = useApp((s) => s.people);
   const today = useApp((s) => s.today);
   const names = useNames();
+  const mask = useMask();
   const date = giftDate(gift, people);
+  if (mask.gift(gift)) {
+    // Ni titre, ni prix, ni note, et rien à ouvrir : seulement la date et pour qui.
+    return (
+      <li className={showYear ? 'line line-dated' : 'line'}>
+        <span className="line-date">{date ? (showYear ? formatDateYear(date) : formatDate(date)) : ''}</span>
+        <span className="line-main masked"><b>{t.mask.gift}</b>{forPerson === undefined && <small>{names(gift.personIds)}</small>}</span>
+        <span className="line-price" />
+        <span className="line-end" />
+      </li>
+    );
+  }
   const bits: string[] = [];
   if (forPerson === undefined) bits.push(names(gift.personIds));
   else if (gift.personIds.length > 1) bits.push(t.gift.sharedWith(names(gift.personIds, forPerson)));

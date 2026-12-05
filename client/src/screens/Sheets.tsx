@@ -133,6 +133,7 @@ export function PersonSheet({ id }: { id: number | 'new' }) {
   const [year, setYear] = useState(p?.birthYear ? String(p.birthYear) : '');
   const [relation, setRelation] = useState(p?.relation ?? '');
   const [tastes, setTastes] = useState(p?.tastes ?? '');
+  const [hidden, setHidden] = useState(p?.hidden ?? false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const close = useCallback(() => closeAll(), []);
@@ -142,7 +143,7 @@ export function PersonSheet({ id }: { id: number | 'new' }) {
     e.preventDefault();
     setBusy(true); setError(null);
     try {
-      const saved = await appStore.getState().savePerson({ name, birthDay: num(day), birthMonth: num(month), birthYear: num(year), relation: relation || null, tastes: tastes || null }, p?.id);
+      const saved = await appStore.getState().savePerson({ name, birthDay: num(day), birthMonth: num(month), birthYear: num(year), relation: relation || null, tastes: tastes || null, hidden }, p?.id);
       close();
       if (!p) go(`#/personne/${saved.id}`);
     } catch (err) {
@@ -176,6 +177,7 @@ export function PersonSheet({ id }: { id: number | 'new' }) {
           </div>
         </fieldset>
         <label><span>{t.form.tastes}</span><textarea className="textarea" maxLength={2000} placeholder={t.form.tastesExample} value={tastes} onChange={(e) => setTastes(e.target.value)} /></label>
+        <label className="switch"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /><b>{t.mask.toggle}</b><small>{t.mask.hint}</small></label>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="form-actions">
           <button type="submit" className="btn" disabled={busy}>{t.form.save}</button>

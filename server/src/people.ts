@@ -5,9 +5,14 @@ import { messagesFor, type Messages } from './messages.ts';
 import { validDayMonth } from './occasions.ts';
 import type { Person } from './types.ts';
 
-const COLS = 'id, name, birth_day AS birthDay, birth_month AS birthMonth, birth_year AS birthYear, relation, tastes';
-export const allPeople = (db: DatabaseSync): Person[] => db.prepare(`SELECT ${COLS} FROM people ORDER BY name COLLATE NOCASE`).all() as unknown as Person[];
-export const onePerson = (db: DatabaseSync, id: number): Person | undefined => db.prepare(`SELECT ${COLS} FROM people WHERE id = ?`).get(id) as unknown as Person | undefined;
+const COLS = 'id, name, birth_day AS birthDay, birth_month AS birthMonth, birth_year AS birthYear, relation, tastes, hidden';
+// SQLite rend 0 ou 1 : on en fait un vrai booléen.
+const person = (row: unknown): Person => ({ ...(row as Person), hidden: !!(row as { hidden: number }).hidden });
+export const allPeople = (db: DatabaseSync): Person[] => db.prepare(`SELECT ${COLS} FROM people ORDER BY name COLLATE NOCASE`).all().map(person);
+export const onePerson = (db: DatabaseSync, id: number): Person | undefined => {
+  const row = db.prepare(`SELECT ${COLS} FROM people WHERE id = ?`).get(id);
+  return row ? person(row) : undefined;
+};
 
 type Draft = Omit<Person, 'id'>;
 const intOrNull = (v: unknown): number | null | undefined => (v === null || v === undefined || v === '' ? null : typeof v === 'number' && Number.isInteger(v) ? v : undefined);
@@ -29,6 +34,7 @@ function draft(b: Record<string, unknown>, before: Draft | undefined, thisYear: 
     name, birthDay: day, birthMonth: month, birthYear: year,
     relation: has('relation') ? text(b.relation, 60) : before?.relation ?? null,
     tastes: has('tastes') ? text(b.tastes, 2000) : before?.tastes ?? null,
+    hidden: has('hidden') ? b.hidden === true : before?.hidden ?? false,
   };
 }
 
@@ -43,7 +49,7 @@ export function registerPeople(app: Hono, { db, now }: Ctx): void {
     const d = draft(await body(c), undefined, thisYear(), messagesFor(c));
     if (typeof d === 'string') return fail(c, 400, 'invalide', d);
     if (taken(d.name)) return fail(c, 400, 'doublon', messagesFor(c).taken(d.name));
-    const { lastInsertRowid } = db.prepare('INSERT INTO people (name, birth_day, birth_month, birth_year, relation, tastes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(d.name, d.birthDay, d.birthMonth, d.birthYear, d.relation, d.tastes, now());
+    const { lastInsertRowid } = db.prepare('INSERT INTO people (name, birth_day, birth_month, birth_year, relation, tastes, hidden, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(d.name, d.birthDay, d.birthMonth, d.birthYear, d.relation, d.tastes, d.hidden ? 1 : 0, now());
     return c.json(onePerson(db, Number(lastInsertRowid)));
   });
 
@@ -57,7 +63,7 @@ export function registerPeople(app: Hono, { db, now }: Ctx): void {
     if (d.birthDay === null && db.prepare("SELECT 1 FROM gifts g JOIN gift_people gp ON gp.gift_id = g.id WHERE gp.person_id = ? AND g.occasion = 'birthday' LIMIT 1").get(id)) {
       return fail(c, 400, 'invalide', messagesFor(c).keepBirthday(before.name));
     }
-    db.prepare('UPDATE people SET name = ?, birth_day = ?, birth_month = ?, birth_year = ?, relation = ?, tastes = ? WHERE id = ?').run(d.name, d.birthDay, d.birthMonth, d.birthYear, d.relation, d.tastes, id);
+    db.prepare('UPDATE people SET name = ?, birth_day = ?, birth_month = ?, birth_year = ?, relation = ?, tastes = ?, hidden = ? WHERE id = ?').run(d.name, d.birthDay, d.birthMonth, d.birthYear, d.relation, d.tastes, d.hidden ? 1 : 0, id);
     return c.json(onePerson(db, id));
   });
 

@@ -16,10 +16,13 @@ type Ui = {
   person: number | 'new' | null;
   /** cadeau en cours de notation */
   rating: number | null;
+  /** personnes en mode masqué dont on a demandé à voir les cadeaux ici ; oublié au rechargement */
+  revealed: number[];
 };
-export const uiStore = createStore<Ui>(() => ({ gift: null, person: null, rating: null }));
+export const uiStore = createStore<Ui>(() => ({ gift: null, person: null, rating: null, revealed: [] }));
 export const useUi = <T,>(pick: (s: Ui) => T): T => useStore(uiStore, pick);
 export const openGift = (seed: GiftSeed) => uiStore.setState({ gift: seed });
 export const openPerson = (id: number | 'new') => uiStore.setState({ person: id });
 export const openRating = (id: number) => uiStore.setState({ rating: id });
+export const reveal = (id: number, shown: boolean) => uiStore.setState((s) => ({ revealed: shown ? [...new Set([...s.revealed, id])] : s.revealed.filter((x) => x !== id) }));
 export const closeAll = () => uiStore.setState({ gift: null, person: null, rating: null });

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { GiftLine } from '../components/GiftBits.tsx';
+import { GiftLine, useMask } from '../components/GiftBits.tsx';
 import { buyWhen, defaultWhen } from '../giftForm.ts';
 import { t } from '../i18n.ts';
-import { CURRENCIES, currencyLabel, formatDate, formatDayMonth, formatPrice, formatRating, inDays } from '../labels.ts';
-import { appStore, openGift, openPerson, useApp } from '../state.ts';
+import { formatDate, formatDayMonth, formatPrice, formatRating, inDays } from '../labels.ts';
+import { openGift, openPerson, reveal, useApp } from '../state.ts';
 import { ageAt, average, daysUntil, giftDate, isGiven, meanRating, nextBirthday, OCCASIONS, sumPrices, type Gift, type Person } from '../types.ts';
 
 // Le regroupement choisi sur la page d'une personne est gardé sur cet appareil.
@@ -20,9 +20,7 @@ function birthdayLine(p: Person, today: string): string | null {
 
 export function People() {
   const people = useApp((s) => s.people);
-  const currency = useApp((s) => s.currency);
-  // La devise du serveur peut ne pas être dans la liste proposée : on la montre quand même.
-  const currencies = CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES];
+  const mask = useMask();
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
   return (
@@ -40,8 +38,12 @@ export function People() {
                 <span className="member-name">{p.name}</span>
                 <span className="member-sub">{birthdayLine(p, today) ?? t.people.birthdayUnknown}</span>
                 <span className="member-avg">
-                  {avg !== null && <span className="sticker">{formatRating(Math.round(avg * 10) / 10)}</span>}
-                  <span className="muted">{t.people.given(given)}</span>
+                  {mask.person(p.id) ? <span className="muted"><i>{t.mask.person}</i></span> : (
+                    <>
+                      {avg !== null && <span className="sticker">{formatRating(Math.round(avg * 10) / 10)}</span>}
+                      <span className="muted">{t.people.given(given)}</span>
+                    </>
+                  )}
                 </span>
               </a>
             </li>
@@ -51,9 +53,6 @@ export function People() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <button type="button" className="btn" onClick={() => openPerson('new')}>{t.upcoming.addPerson}</button>
         <a className="link" href="/api/export" download>{t.people.export}</a>
-        <label className="select currency"><span>{t.people.currency}</span>
-          <select value={currency} onChange={(e) => void appStore.getState().saveCurrency(e.target.value)}>{currencies.map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}</select>
-        </label>
       </div>
     </div>
   );
@@ -63,6 +62,7 @@ export function PersonPage({ id }: { id: number }) {
   const people = useApp((s) => s.people);
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
+  const mask = useMask();
   const [group, setGroup] = useState<Group>(storedGroup);
   const pickGroup = (g: Group) => { setGroup(g); try { localStorage.setItem(GROUP_KEY, g); } catch { /* navigation privée */ } };
   const p = people.find((x) => x.id === id);
@@ -101,6 +101,15 @@ export function PersonPage({ id }: { id: number }) {
         {p.tastes ? <p className="tastes">{p.tastes}</p> : <p className="muted">{t.people.tastesHint}</p>}
       </section>
 
+      {mask.person(id) && (
+        <section className="block">
+          <p>{t.mask.notice(p.name)}</p>
+          <p style={{ marginTop: 10 }}><button type="button" className="btn btn-quiet btn-sm" onClick={() => reveal(id, true)}>{t.mask.reveal}</button></p>
+        </section>
+      )}
+      {p.hidden && !mask.person(id) && <p className="note">{t.mask.revealed(p.name)} <button type="button" className="link" onClick={() => reveal(id, false)}>{t.mask.hideAgain}</button></p>}
+      {!mask.person(id) && (
+        <>
       <section className="block">
         <div className="block-head"><h2>{t.people.ideaBox}</h2><button type="button" className="link" onClick={() => openGift({ personIds: [id], status: 'idea' })}>{t.people.noteIdea}</button></div>
         {ideas.length === 0 ? <p className="muted">{t.people.noIdeas}</p> : (
@@ -148,6 +157,8 @@ export function PersonPage({ id }: { id: number }) {
         </section>
         );
       })}
+        </>
+      )}
     </div>
   );
 }

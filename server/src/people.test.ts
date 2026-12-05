@@ -7,7 +7,7 @@ test('créer une personne : prénom obligatoire, unique sans tenir compte de la 
   assert.equal((await r.post('/api/people', { name: '  ' })).status, 400);
   const a = await r.post('/api/people', { name: ' Camille ', birthDay: 12, birthMonth: 1, birthYear: 1996, relation: 'compagne', tastes: 'thé, randonnée' });
   assert.equal(a.status, 200);
-  assert.deepEqual(a.body, { id: 1, name: 'Camille', birthDay: 12, birthMonth: 1, birthYear: 1996, relation: 'compagne', tastes: 'thé, randonnée' });
+  assert.deepEqual(a.body, { id: 1, name: 'Camille', birthDay: 12, birthMonth: 1, birthYear: 1996, relation: 'compagne', tastes: 'thé, randonnée', hidden: false });
   const dup = await r.post('/api/people', { name: 'camille' });
   assert.equal(dup.status, 400);
   assert.match(dup.body.message, /déjà/);
@@ -54,4 +54,14 @@ test('supprimer une personne : le cadeau commun survit avec l’autre, puis disp
   await r.del('/api/people/2');
   state = (await r.get('/api/state')).body;
   assert.deepEqual(state.gifts, []);
+});
+
+test('mode masqué : désactivé par défaut, activé et gardé quand on modifie autre chose', async () => {
+  const r = rig();
+  assert.equal((await r.post('/api/people', { name: 'Camille' })).body.hidden, false);
+  assert.equal((await r.patch('/api/people/1', { hidden: true })).body.hidden, true);
+  assert.equal((await r.patch('/api/people/1', { tastes: 'thé' })).body.hidden, true);
+  assert.equal((await r.get('/api/state')).body.people[0].hidden, true);
+  assert.equal((await r.patch('/api/people/1', { hidden: 'oui' })).body.hidden, false);
+  assert.equal((await r.post('/api/people', { name: 'Tom', hidden: true })).body.hidden, true);
 });
