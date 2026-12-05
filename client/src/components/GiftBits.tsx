@@ -1,5 +1,5 @@
 import { t } from '../i18n.ts';
-import { formatDate, formatPrice, formatRating, names as joinNames } from '../labels.ts';
+import { formatDate, formatDateYear, formatPrice, formatRating, names as joinNames } from '../labels.ts';
 import { openGift, openRating, useApp } from '../state.ts';
 import { giftDate, isGiven, type Gift } from '../types.ts';
 
@@ -19,7 +19,7 @@ export function useNames(): (ids: number[], except?: number) => string {
 }
 
 /** Une ligne de cadeau : date, titre, précisions, prix, note. */
-export function GiftLine({ gift, forPerson, showOccasion }: { gift: Gift; /** page d'une personne : on ne répète pas son prénom */ forPerson?: number; showOccasion?: boolean }) {
+export function GiftLine({ gift, forPerson, showOccasion, showYear }: { gift: Gift; /** page d'une personne : on ne répète pas son prénom */ forPerson?: number; showOccasion?: boolean; /** liste qui mélange les années : la date porte la sienne */ showYear?: boolean }) {
   const people = useApp((s) => s.people);
   const today = useApp((s) => s.today);
   const names = useNames();
@@ -32,8 +32,8 @@ export function GiftLine({ gift, forPerson, showOccasion }: { gift: Gift; /** pa
   else if (date && date > today) bits.push(t.gift.notGivenYet);
   if (gift.place) bits.push(gift.place);
   return (
-    <li className="line">
-      <span className="line-date">{date ? formatDate(date) : ''}</span>
+    <li className={showYear ? 'line line-dated' : 'line'}>
+      <span className="line-date">{date ? (showYear ? formatDateYear(date) : formatDate(date)) : ''}</span>
       <button type="button" className="line-main" onClick={() => openGift({ gift })}>
         <b>{gift.title}</b>
         {bits.length > 0 && <small>{bits.join(' · ')}</small>}

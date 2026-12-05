@@ -23,7 +23,8 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Idea or bought**: each person has an idea box; one click on "Bought" files the idea under their next occasion.
 - **A score out of 10** once the gift has been given, to remember what went down well.
 - **Shared gifts**: a gift can be for several people; it shows up for each of them and its price is counted once.
-- **Year by year**: the total spent and every gift, grouped by occasion.
+- **Year by year**: the total spent and every gift, grouped by occasion, with filters by person and by occasion.
+- **Totals everywhere**: what each upcoming occasion costs, per person too, and on a person's page a total and an average score per year or per occasion.
 - **AI ideas** (optional): a small model suggests gifts from the person's tastes and from what they liked before, and never suggests something already on the list.
 - **English and French**: the interface follows your browser's language, and a button switches between the two.
 - **Your currency**: euros by default, changed in one click on the People screen.

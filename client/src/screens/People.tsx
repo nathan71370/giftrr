@@ -1,9 +1,15 @@
+import { useState } from 'react';
 import { GiftLine } from '../components/GiftBits.tsx';
 import { buyWhen, defaultWhen } from '../giftForm.ts';
 import { t } from '../i18n.ts';
 import { CURRENCIES, currencyLabel, formatDate, formatDayMonth, formatPrice, formatRating, inDays } from '../labels.ts';
 import { appStore, openGift, openPerson, useApp } from '../state.ts';
-import { ageAt, average, daysUntil, giftDate, isGiven, nextBirthday, type Gift, type Person } from '../types.ts';
+import { ageAt, average, daysUntil, giftDate, isGiven, meanRating, nextBirthday, OCCASIONS, sumPrices, type Gift, type Person } from '../types.ts';
+
+// Le regroupement choisi sur la page d'une personne est gardé sur cet appareil.
+const GROUP_KEY = 'giftrr-person-group';
+type Group = 'year' | 'occasion';
+const storedGroup = (): Group => { try { return localStorage.getItem(GROUP_KEY) === 'occasion' ? 'occasion' : 'year'; } catch { return 'year'; } };
 
 function birthdayLine(p: Person, today: string): string | null {
   const next = nextBirthday(p, today);
@@ -57,6 +63,8 @@ export function PersonPage({ id }: { id: number }) {
   const people = useApp((s) => s.people);
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
+  const [group, setGroup] = useState<Group>(storedGroup);
+  const pickGroup = (g: Group) => { setGroup(g); try { localStorage.setItem(GROUP_KEY, g); } catch { /* navigation privée */ } };
   const p = people.find((x) => x.id === id);
   if (!p) return <div className="empty"><p>{t.people.gone}</p><a className="btn" href="#/personnes">{t.people.seeEveryone}</a></div>;
 
@@ -67,6 +75,10 @@ export function PersonPage({ id }: { id: number }) {
   const byDate = (a: Gift, b: Gift) => (giftDate(b, people) ?? '').localeCompare(giftDate(a, people) ?? '');
   const avg = average(gifts, id);
   const born = p.birthDay && p.birthMonth ? `${formatDayMonth(p.birthDay, p.birthMonth)}${p.birthYear ? ` ${p.birthYear}` : ''}` : null;
+  // Les sections de l'historique : une par année, ou une par occasion (toutes années mêlées).
+  const sections = group === 'year'
+    ? years.map((y) => ({ key: String(y), title: String(y), list: bought.filter((g) => g.year === y) }))
+    : OCCASIONS.map((o) => ({ key: o, title: t.occasions[o], list: bought.filter((g) => g.occasion === o) })).filter((s) => s.list.length > 0);
   const buy = (g: Gift) => openGift({ gift: g, status: 'bought', ...buyWhen(g, people, today) });
 
   return (
@@ -107,14 +119,35 @@ export function PersonPage({ id }: { id: number }) {
         )}
       </section>
 
-      {avg !== null && <p className="year-total"><b>{formatRating(Math.round(avg * 10) / 10)}</b><span className="muted">{t.people.average(mine.filter((g) => g.rating !== null).length)}</span></p>}
+      {bought.length > 0 && (
+        <div className="totals">
+          {avg !== null && <p className="year-total"><b>{formatRating(Math.round(avg * 10) / 10)}</b><span className="muted">{t.people.average(mine.filter((g) => g.rating !== null).length)}</span></p>}
+          <p className="year-total"><b>{formatPrice(sumPrices(bought))}</b><span className="muted">{t.people.spent(bought.length)}</span></p>
+        </div>
+      )}
       {years.length === 0 && <p className="muted">{t.people.noneFor(p.name)}</p>}
-      {years.map((y) => (
-        <section key={y} className="block">
-          <div className="block-head"><h2>{y}</h2></div>
-          <ul className="lines">{bought.filter((g) => g.year === y).sort(byDate).map((g) => <GiftLine key={g.id} gift={g} forPerson={id} showOccasion />)}</ul>
+      {years.length > 0 && (
+        <div className="seg seg-inline" role="group" aria-label={t.people.groupBy}>
+          <button type="button" aria-pressed={group === 'year'} onClick={() => pickGroup('year')}>{t.people.byYear}</button>
+          <button type="button" aria-pressed={group === 'occasion'} onClick={() => pickGroup('occasion')}>{t.people.byOccasion}</button>
+        </div>
+      )}
+      {sections.map((s) => {
+        const mean = meanRating(s.list);
+        const score = mean === null ? null : formatRating(Math.round(mean * 10) / 10);
+        return (
+        <section key={s.key} className="block">
+          <div className="block-head">
+            <h2>{s.title}</h2>
+            <span className="block-sum">
+              {score !== null && <span className="sticker" role="img" aria-label={t.people.sectionAverage(score)}>{score}</span>}
+              <span className="muted">{formatPrice(sumPrices(s.list))}</span>
+            </span>
+          </div>
+          <ul className="lines">{[...s.list].sort(byDate).map((g) => <GiftLine key={g.id} gift={g} forPerson={id} showOccasion={group === 'year'} showYear={group === 'occasion'} />)}</ul>
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }

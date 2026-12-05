@@ -9,6 +9,8 @@ const format = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.Da
 export const months = (): string[] => Array.from({ length: 12 }, (_, i) => format(`2001-${String(i + 1).padStart(2, '0')}-01`, { month: 'long' }));
 /** « 12 janv. », “12 Jan” */
 export const formatDate = (iso: string): string => format(iso, { day: 'numeric', month: 'short' });
+/** « 12 janv. 2027 », “12 Jan 2027” */
+export const formatDateYear = (iso: string): string => format(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 /** « 12 janvier 2027 », “12 January 2027” */
 export const formatDateLong = (iso: string): string => format(iso, { day: 'numeric', month: 'long', year: 'numeric' });
 /** « 1er juin », “1 June” */

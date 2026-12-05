@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { average, birthdayIn, daysUntil, fold, giftDate, isGiven, nextOccasion, todayIn, upcoming, validDayMonth, yearTotal } from './occasions.ts';
+import { average, birthdayIn, daysUntil, fold, giftDate, isGiven, nextOccasion, todayIn, upcoming, validDayMonth, meanRating, sumPrices, yearTotal } from './occasions.ts';
 import type { Gift, Person } from './types.ts';
 
 const person = (id: number, name: string, day: number | null = null, month: number | null = null, year: number | null = null): Person => ({ id, name, birthDay: day, birthMonth: month, birthYear: year, relation: null, tastes: null });
@@ -79,4 +79,14 @@ test('average, fold, nextOccasion', () => {
   assert.deepEqual(nextOccasion(camille, '2026-12-04'), { occasion: 'christmas', year: 2026 });
   assert.deepEqual(nextOccasion(camille, '2026-12-26'), { occasion: 'birthday', year: 2027 });
   assert.deepEqual(nextOccasion(sansDate, '2026-12-26'), { occasion: 'christmas', year: 2027 });
+});
+
+test('sumPrices et meanRating : un cadeau commun compté une fois, sans prix = 0, sans note = ignoré', () => {
+  const a = gift({ personIds: [1, 3], price: 80, rating: 9 });
+  const b = gift({ personIds: [1], price: 19.99, rating: 6 });
+  const c = gift({ personIds: [1] });
+  assert.equal(sumPrices([a, b, c, a]), 99.99);
+  assert.equal(sumPrices([]), 0);
+  assert.equal(meanRating([a, b, c]), 7.5);
+  assert.equal(meanRating([c]), null);
 });

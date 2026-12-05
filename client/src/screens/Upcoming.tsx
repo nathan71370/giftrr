@@ -2,7 +2,7 @@ import { GiftLine } from '../components/GiftBits.tsx';
 import { t } from '../i18n.ts';
 import { formatDate, formatPrice, inDays, names } from '../labels.ts';
 import { openGift, openPerson, useApp } from '../state.ts';
-import { giftDate, isGiven, upcoming, type Upcoming as Card, type UpcomingRow } from '../types.ts';
+import { giftDate, isGiven, sumPrices, upcoming, type Upcoming as Card, type UpcomingRow } from '../types.ts';
 
 const Plus = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
@@ -19,9 +19,16 @@ function Row({ card, row, solo }: { card: Card; row: UpcomingRow; solo: boolean 
   const add = () => openGift(card.kind === 'treat'
     ? { personIds: [row.person.id], status: 'bought', occasion: 'treat', date: card.date }
     : { personIds: [row.person.id], status: 'bought', occasion: card.kind, year: card.year });
+  const spent = sumPrices(row.bought);
   return (
     <li className={solo ? 'occ-row solo' : 'occ-row'}>
-      {!solo && <a className="occ-who" href={`#/personne/${row.person.id}`}>{row.person.name}</a>}
+      {!solo && (
+        <a className="occ-who" href={`#/personne/${row.person.id}`}>
+          {row.person.name}
+          {/* Ce qui est dépensé pour cette personne à cette occasion ; un cadeau commun y compte en entier. */}
+          {spent > 0 && <small>{formatPrice(spent)}</small>}
+        </a>
+      )}
       <div className="occ-gifts">
         {row.bought.length === 0 && <span className="nothing">{t.upcoming.nothing}</span>}
         {row.bought.map((g) => (
@@ -64,18 +71,23 @@ export function Upcoming() {
           {toRate.length > 5 && <p className="muted hint" style={{ marginTop: 8 }}>{t.upcoming.more(toRate.length - 5)}</p>}
         </section>
       )}
-      {cards.map((card) => (
+      {cards.map((card) => {
+        // Le total de l'occasion : chaque cadeau une seule fois, même commun à plusieurs personnes.
+        const total = sumPrices(card.rows.flatMap((r) => r.bought));
+        return (
         <section key={card.key} className={card.days <= 30 ? 'occ occ-soon' : 'occ'}>
           <header className="occ-head">
             <h2>{cardTitle(card)}</h2>
             {card.age !== null && <span className="muted">{t.age(card.age)}</span>}
+            {total > 0 && <span className="occ-total">{t.upcoming.total(formatPrice(total))}</span>}
             <span className="occ-when">{formatDate(card.date)} · <b>{inDays(card.days)}</b></span>
           </header>
           <ul className="occ-rows">
             {card.rows.map((row) => <Row key={row.person.id} card={card} row={row} solo={card.kind === 'birthday'} />)}
           </ul>
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }

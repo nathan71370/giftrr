@@ -214,6 +214,17 @@ button.sticker:hover { transform: rotate(0deg) scale(1.06); }
 .occ-row.solo { grid-template-columns: 1fr auto; }
 .occ-who { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .occ-who:hover { text-decoration: underline; }
+.occ-who small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.occ-total { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.filters select { padding-top: 7px; padding-bottom: 7px; }
+.totals { display: flex; flex-wrap: wrap; gap: 8px 36px; align-items: baseline; }
+.seg-inline { display: inline-grid; justify-self: start; width: fit-content; }
+.seg-inline button { padding: 6px 14px; font-size: 13.5px; }
+.block-sum { display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.block-sum .sticker { min-width: 30px; padding: 4px 6px 3px; font-size: 13px; }
+.line-dated { grid-template-columns: 104px minmax(0, 1fr) auto auto; }
+.line-dated .line-date { white-space: nowrap; }
 .occ-gifts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .gift-chip { display: inline-flex; align-items: baseline; gap: 8px; max-width: 100%; padding: 5px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); font-size: 14px; font-weight: 500; text-align: left; }
 .gift-chip:hover { border-color: var(--ink); }

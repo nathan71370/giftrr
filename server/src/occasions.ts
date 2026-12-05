@@ -119,6 +119,24 @@ export function yearTotal(gifts: Gift[], year: number): number {
   return gifts.reduce((sum, g) => (g.status === 'bought' && g.year === year && g.price !== null ? sum + g.price : sum), 0);
 }
 
+/** Somme des prix d'une liste, chaque cadeau compté une seule fois même s'il y figure pour plusieurs personnes. */
+export function sumPrices(gifts: Gift[]): number {
+  const seen = new Set<number>();
+  let sum = 0;
+  for (const g of gifts) {
+    if (seen.has(g.id)) continue;
+    seen.add(g.id);
+    sum += g.price ?? 0;
+  }
+  return Math.round(sum * 100) / 100;
+}
+
+/** Note moyenne des cadeaux notés d'une liste, ou `null` si aucun n'est noté. */
+export function meanRating(gifts: Gift[]): number | null {
+  const rated = gifts.filter((g) => g.rating !== null);
+  return rated.length ? rated.reduce((s, g) => s + g.rating!, 0) / rated.length : null;
+}
+
 /** Note moyenne des cadeaux notés de la personne. */
 export function average(gifts: Gift[], personId: number): number | null {
   const rated = gifts.filter((g) => g.rating !== null && g.personIds.includes(personId));
