@@ -128,7 +128,9 @@ Contributions are welcome: open an issue to discuss it, then a pull request with
 
 ## Support
 
-Giftrr is free and will stay free. If it is useful to you, you can [buy me a coffee](https://buymeacoffee.com/AzRoDoRzA).
+Giftrr is free and will stay free. If it is useful to you, you can buy me a coffee.
+
+<a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60" width="217" /></a>
 
 ## License
 
