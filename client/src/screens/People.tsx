@@ -3,7 +3,7 @@ import { GiftLine, useMask } from '../components/GiftBits.tsx';
 import { buyWhen, defaultWhen } from '../giftForm.ts';
 import { t } from '../i18n.ts';
 import { formatDate, formatDayMonth, formatPrice, formatRating, inDays } from '../labels.ts';
-import { openGift, openPerson, reveal, useApp } from '../state.ts';
+import { appStore, openGift, openPerson, reveal, useApp } from '../state.ts';
 import { ageAt, average, daysUntil, giftDate, isGiven, meanRating, nextBirthday, OCCASIONS, sumPrices, type Gift, type Person } from '../types.ts';
 
 // Le regroupement choisi sur la page d'une personne est gardé sur cet appareil.
@@ -18,15 +18,21 @@ function birthdayLine(p: Person, today: string): string | null {
   return `${formatDate(next)} · ${inDays(daysUntil(next, today))}${age !== null ? ` · ${t.age(age)}` : ''}`;
 }
 
+// Bascule une personne entre « cadeaux suivis » et « anniversaire seulement », sans rien perdre.
+const setTracking = (p: Person, giftTracking: boolean) =>
+  appStore.getState().savePerson({ name: p.name, birthDay: p.birthDay, birthMonth: p.birthMonth, birthYear: p.birthYear, relation: p.relation, tastes: p.tastes, hidden: p.hidden, giftTracking }, p.id).catch(() => {});
+
 export function People() {
   const people = useApp((s) => s.people);
   const mask = useMask();
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
-  const birthdayOnly = useApp((s) => s.everyone.length - s.people.length);
+  const everyone = useApp((s) => s.everyone);
+  const only = everyone.filter((p) => !p.giftTracking);
   return (
     <div className="page" style={{ maxWidth: 'none' }}>
       {people.length === 0 && <div className="empty"><p>{t.upcoming.nobody}</p></div>}
+      {only.length > 0 && people.length > 0 && <h2 className="members-title">{t.people.trackedTitle}</h2>}
       <ul className="members">
         {people.map((p) => {
           const mine = gifts.filter((g) => g.personIds.includes(p.id));
@@ -55,7 +61,24 @@ export function People() {
         <button type="button" className="btn" onClick={() => openPerson('new')}>{t.upcoming.addPerson}</button>
         <a className="link" href="/api/export" download>{t.people.export}</a>
       </div>
-      {birthdayOnly > 0 && <p className="muted">{t.people.birthdayOnly(birthdayOnly)} <a className="link" href="#/anniversaires">{t.people.seeBirthdays}</a></p>}
+      {only.length > 0 && (
+        <section aria-label={t.people.onlyTitle}>
+          <h2 className="members-title">{t.people.onlyTitle}</h2>
+          <p className="muted hint">{t.people.onlyHint} <a className="link" href="#/anniversaires">{t.people.seeBirthdays}</a></p>
+          <ul className="members members-only">
+            {only.map((p) => (
+              <li key={p.id}>
+                <button type="button" className="member-open" onClick={() => openPerson(p.id)}>
+                  <span className="avatar" aria-hidden="true">{p.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="member-name">{p.name}</span>
+                  <span className="member-sub">{birthdayLine(p, today) ?? t.people.birthdayUnknown}</span>
+                </button>
+                <button type="button" className="btn btn-quiet btn-sm" onClick={() => setTracking(p, true)}>{t.people.track}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
@@ -78,6 +101,7 @@ export function PersonPage({ id }: { id: number }) {
           <div className="profile-actions"><button type="button" className="btn btn-quiet btn-sm" onClick={() => openPerson(id)}>{t.people.edit}</button></div>
         </header>
         <p className="note">{t.people.onlyNotice(birthdayOnly.name)} <a className="link" href="#/anniversaires">{t.people.seeBirthdays}</a></p>
+        <p><button type="button" className="btn" onClick={() => setTracking(birthdayOnly, true)}>{t.people.track}</button></p>
       </div>
     );
   }
@@ -174,6 +198,7 @@ export function PersonPage({ id }: { id: number }) {
       })}
         </>
       )}
+      <p className="muted hint untrack"><button type="button" className="link" onClick={() => setTracking(p, false).then(() => { location.hash = '#/personnes'; })}>{t.people.untrack}</button> · {t.people.untrackHint}</p>
     </div>
   );
 }

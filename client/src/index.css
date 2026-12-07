@@ -191,6 +191,11 @@ a.nav-me:hover, a.nav-me[aria-current='page'] { color: var(--ink); background: v
 .members a:hover { border-color: var(--ink); }
 .members .avatar { grid-row: span 2; width: 44px; height: 44px; font-size: 18px; }
 .member-name { font: 700 18px/1.2 var(--display); }
+.members-title { font: 800 18px/1.2 var(--display); margin: 26px 0 10px; }
+.members-title:first-child { margin-top: 0; }
+.members-only li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; border: 1px dashed var(--line); }
+.members-only .member-open { flex: 1 1 180px; display: grid; grid-template-columns: 44px 1fr; column-gap: 14px; row-gap: 2px; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.untrack { margin-top: 28px; }
 .member-avg { grid-column: 2; display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13.5px; }
 .profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 20px; }
 .profile-head .avatar { width: 48px; height: 48px; font-size: 20px; }
