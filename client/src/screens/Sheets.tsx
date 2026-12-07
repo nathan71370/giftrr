@@ -125,7 +125,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
 
 /** Fiche d'une personne : prénom, anniversaire, goûts. */
 export function PersonSheet({ id }: { id: number | 'new' }) {
-  const people = useApp((s) => s.people);
+  const people = useApp((s) => s.everyone);
   const p = id === 'new' ? undefined : people.find((x) => x.id === id);
   const [name, setName] = useState(p?.name ?? '');
   const [day, setDay] = useState(p?.birthDay ? String(p.birthDay) : '');
@@ -134,6 +134,7 @@ export function PersonSheet({ id }: { id: number | 'new' }) {
   const [relation, setRelation] = useState(p?.relation ?? '');
   const [tastes, setTastes] = useState(p?.tastes ?? '');
   const [hidden, setHidden] = useState(p?.hidden ?? false);
+  const [giftTracking, setGiftTracking] = useState(p?.giftTracking ?? true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const close = useCallback(() => closeAll(), []);
@@ -143,9 +144,9 @@ export function PersonSheet({ id }: { id: number | 'new' }) {
     e.preventDefault();
     setBusy(true); setError(null);
     try {
-      const saved = await appStore.getState().savePerson({ name, birthDay: num(day), birthMonth: num(month), birthYear: num(year), relation: relation || null, tastes: tastes || null, hidden }, p?.id);
+      const saved = await appStore.getState().savePerson({ name, birthDay: num(day), birthMonth: num(month), birthYear: num(year), relation: relation || null, tastes: tastes || null, hidden, giftTracking }, p?.id);
       close();
-      if (!p) go(`#/personne/${saved.id}`);
+      if (!p) go(saved.giftTracking ? `#/personne/${saved.id}` : '#/anniversaires');
     } catch (err) {
       setError(message(err));
       setBusy(false);
@@ -155,7 +156,7 @@ export function PersonSheet({ id }: { id: number | 'new' }) {
     if (!p || !confirm(t.form.confirmPerson(p.name))) return;
     void appStore.getState().removePerson(p.id);
     close();
-    go('#/personnes');
+    go(p.giftTracking ? '#/personnes' : '#/anniversaires');
   };
 
   return (
@@ -176,8 +177,10 @@ export function PersonSheet({ id }: { id: number | 'new' }) {
             <input className="field" type="number" min={1900} max={2100} placeholder={t.form.birthYear} aria-label={t.form.birthYearLabel} value={year} onChange={(e) => setYear(e.target.value)} />
           </div>
         </fieldset>
-        <label><span>{t.form.tastes}</span><textarea className="textarea" maxLength={2000} placeholder={t.form.tastesExample} value={tastes} onChange={(e) => setTastes(e.target.value)} /></label>
-        <label className="switch"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /><b>{t.mask.toggle}</b><small>{t.mask.hint}</small></label>
+        <label className="switch"><input type="checkbox" checked={giftTracking} onChange={(e) => setGiftTracking(e.target.checked)} /><b>{t.form.tracking}</b><small>{t.form.trackingHint}</small></label>
+        {/* Sans suivi des cadeaux, ni goûts ni mode masqué à régler ; ce qui était saisi est gardé. */}
+        {giftTracking && <label><span>{t.form.tastes}</span><textarea className="textarea" maxLength={2000} placeholder={t.form.tastesExample} value={tastes} onChange={(e) => setTastes(e.target.value)} /></label>}
+        {giftTracking && <label className="switch"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /><b>{t.mask.toggle}</b><small>{t.mask.hint}</small></label>}
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="form-actions">
           <button type="submit" className="btn" disabled={busy}>{t.form.save}</button>

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { CurrencyToggle, LangToggle, ThemeToggle } from './components/ThemeToggle.tsx';
 import { t } from './i18n.ts';
 import { useRoute, type Route } from './nav.ts';
+import { Birthdays } from './screens/Birthdays.tsx';
 import { Ideas } from './screens/Ideas.tsx';
 import { People, PersonPage } from './screens/People.tsx';
 import { GiftSheet, PersonSheet, RatingPop } from './screens/Sheets.tsx';
@@ -11,6 +12,7 @@ import { appStore, closeAll, openGift, uiStore, useApp, useUi } from './state.ts
 
 const ICONS: Record<string, React.ReactNode> = {
   upcoming: <><rect x="3" y="4.5" width="15" height="12.5" rx="2.5" /><path d="M3 8.5h15M7 2.5v4M14 2.5v4" /></>,
+  birthdays: <><path d="M3.5 17.5h14v-6a1.5 1.5 0 0 0-1.5-1.5H5a1.5 1.5 0 0 0-1.5 1.5Z" /><path d="M3.5 13.5c1.2 0 1.2 1 2.4 1s1.1-1 2.3-1 1.2 1 2.3 1 1.2-1 2.3-1 1.2 1 2.4 1 1.1-1 2.3-1M7 10V7.5M10.5 10V7.5M14 10V7.5M7 4.6v.2M10.5 4.6v.2M14 4.6v.2" /></>,
   years: <><path d="M10.5 3 3 6.5l7.5 3.5L18 6.5Z" /><path d="m3 10.5 7.5 3.5 7.5-3.5M3 14.5 10.5 18l7.5-3.5" /></>,
   people: <><circle cx="7" cy="7" r="3" /><path d="M1.5 17a5.5 5.5 0 0 1 11 0M13 4.5a3 3 0 0 1 0 5.5M14.5 12.5a5 5 0 0 1 4 4.5" /></>,
   ideas: <><path d="M10.5 2.5a5.5 5.5 0 0 0-3 10.1V14h6v-1.4a5.5 5.5 0 0 0-3-10.1Z" /><path d="M8.5 17.5h4" /></>,
@@ -20,9 +22,10 @@ const Icon = ({ name }: { name: string }) => (
   <svg viewBox="0 0 21 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
 );
 
-type Tab = { key: 'upcoming' | 'years' | 'people' | 'ideas'; href: string; routes: Route['name'][] };
+type Tab = { key: 'upcoming' | 'birthdays' | 'years' | 'people' | 'ideas'; href: string; routes: Route['name'][] };
 const TABS: Tab[] = [
   { key: 'upcoming', href: '#/', routes: ['upcoming'] },
+  { key: 'birthdays', href: '#/anniversaires', routes: ['birthdays'] },
   { key: 'years', href: '#/annees', routes: ['years'] },
   { key: 'people', href: '#/personnes', routes: ['people', 'person'] },
   { key: 'ideas', href: '#/idees', routes: ['ideas'] },
@@ -30,6 +33,7 @@ const TABS: Tab[] = [
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
+    case 'birthdays': return <Birthdays />;
     case 'years': return <Years year={route.year} />;
     case 'people': return <People />;
     case 'person': return <PersonPage id={route.id} />;
@@ -76,7 +80,7 @@ export function App() {
         <a className="wordmark" href="#/">Giftrr</a>
         <ul>
           {TABS.map((tab) => (
-            <li key={tab.key}><a href={tab.href} aria-current={tab.routes.includes(route.name) ? 'page' : undefined}><Icon name={tab.key} /><span>{t.nav[tab.key]}</span></a></li>
+            <li key={tab.key}><a href={tab.href} aria-current={tab.routes.includes(route.name) ? 'page' : undefined}><Icon name={tab.key} />{tab.key === 'birthdays' ? <><span className="wide">{t.nav.birthdays}</span><span className="narrow" aria-hidden="true">{t.nav.birthdaysShort}</span></> : <span>{t.nav[tab.key]}</span>}</a></li>
           ))}
           <li className="nav-add"><button type="button" onClick={() => openGift({ status: 'bought', ...addFor })}><Icon name="add" /><span className="wide">{t.nav.add}</span><span className="narrow" aria-hidden="true">{t.nav.addShort}</span></button></li>
         </ul>

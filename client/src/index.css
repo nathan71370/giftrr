@@ -313,3 +313,33 @@ button.sticker:hover { transform: rotate(0deg) scale(1.06); }
 @media (prefers-reduced-motion: reduce) {
   .pop, .idea, .thinking i { animation: none; }
 }
+
+/* ---- Anniversaires ---- */
+.bday-add { gap: 12px; }
+.bday-add h2 { margin-bottom: 2px; }
+.bday-add-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 10px; align-items: start; }
+.bday-add .field, .bday-add .select select { background: var(--paper); }
+/* « janvier 2027 » prend sa majuscule. */
+.block h2.bday-title { margin-bottom: 4px; }
+.block h2.bday-title::first-letter { text-transform: uppercase; }
+.bday { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.bday:first-child { border-top: 0; }
+.bday-date { display: grid; justify-items: center; padding: 5px 0 4px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); line-height: 1.1; }
+.bday-date b { font: 800 17px/1 var(--display); font-variant-numeric: tabular-nums; }
+.bday-date small { font-size: 11px; color: var(--muted); }
+.bday-main { display: grid; gap: 3px; min-width: 0; justify-items: start; }
+.bday-main .line-main { max-width: 100%; color: inherit; }
+.bday-gift { font-size: 13px; }
+.bday-ready { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+.bday-ready::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.bday-gift.nothing { font-size: 13px; }
+.bday-when { font-size: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bday-when b { font-weight: 600; }
+.bday-today .bday-when b { padding: 2px 8px; border-radius: 999px; background: var(--ink); color: var(--paper); }
+.bday-today .bday-date { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.bday-today .bday-date small { color: inherit; }
+@media (max-width: 760px) {
+  .bday-add-row { grid-template-columns: 1fr; }
+  .bday-add-row .btn { justify-self: start; }
+  .bday { gap: 4px 12px; }
+}

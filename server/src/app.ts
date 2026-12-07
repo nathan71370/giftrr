@@ -1,8 +1,10 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 import type { DatabaseSync } from 'node:sqlite';
+import { registerBirthdays } from './birthdays.ts';
 import { allGifts, registerGifts } from './gifts.ts';
 import { registerIdeas, type IdeaMaker } from './ideas.ts';
+import { handleMcpRequest } from './mcp.ts';
 import { messagesFor } from './messages.ts';
 import { DEFAULT_TIME_ZONE, todayIn } from './occasions.ts';
 import { allPeople, registerPeople } from './people.ts';
@@ -18,6 +20,8 @@ export interface AppOptions {
   timeZone?: string;
   /** devise de départ, tant que personne ne l'a changée dans l'appli ; EUR par défaut */
   currency?: string;
+  /** jeton du serveur MCP (`Authorization: Bearer …`) ; sans lui, /mcp répond 503 */
+  mcpToken?: string;
 }
 
 /** Ce que reçoivent les modules de routes. */
@@ -94,7 +98,11 @@ export function createApp(opts: AppOptions): Hono {
   registerPeople(app, ctx);
   registerGifts(app, ctx);
   registerIdeas(app, ctx);
+  registerBirthdays(app, ctx);
   app.all('/api/*', (c) => c.json({ error: 'introuvable', message: messagesFor(c).notFound }, 404));
+
+  // Le serveur MCP : les mêmes données, pour un assistant. Protégé par son jeton, contrairement au reste.
+  app.all('/mcp', (c) => handleMcpRequest(c.req.raw, ctx, opts.mcpToken));
 
   if (staticDir) {
     /** Sert des fichiers de `staticDir` en imposant leur politique de cache. */

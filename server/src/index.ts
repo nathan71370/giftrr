@@ -37,8 +37,9 @@ const ideas = !llmKey
   : llmProvider === 'anthropic'
     ? createAnthropicIdeaMaker({ apiKey: llmKey, model: env('LLM_MODEL') ?? 'claude-opus-5-5' })
     : createLlmIdeaMaker({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' });
-const app = createApp({ db, staticDir, ideas, timeZone, currency });
+const mcpToken = env('MCP_TOKEN');
+const app = createApp({ db, staticDir, ideas, timeZone, currency, mcpToken });
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, AI: ${ideas ? llmProvider : 'off'}, time zone: ${timeZone}, currency: ${currency})`);
+  console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, AI: ${ideas ? llmProvider : 'off'}, MCP: ${mcpToken ? 'on' : 'off'}, time zone: ${timeZone}, currency: ${currency})`);
 });

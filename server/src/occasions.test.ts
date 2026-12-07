@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { average, birthdayIn, daysUntil, fold, giftDate, isGiven, nextOccasion, todayIn, upcoming, validDayMonth, meanRating, sumPrices, yearTotal } from './occasions.ts';
+import { average, birthdayIn, daysUntil, fold, giftDate, isGiven, nextOccasion, todayIn, tracked, upcoming, validDayMonth, meanRating, sumPrices, yearTotal } from './occasions.ts';
 import type { Gift, Person } from './types.ts';
 
-const person = (id: number, name: string, day: number | null = null, month: number | null = null, year: number | null = null): Person => ({ id, name, birthDay: day, birthMonth: month, birthYear: year, relation: null, tastes: null, hidden: false });
+const person = (id: number, name: string, day: number | null = null, month: number | null = null, year: number | null = null): Person => ({ id, name, birthDay: day, birthMonth: month, birthYear: year, relation: null, tastes: null, hidden: false, giftTracking: true });
 let n = 0;
 const gift = (g: Partial<Gift> & { personIds: number[] }): Gift => ({ id: ++n, title: 'Cadeau', status: 'bought', occasion: 'christmas', year: 2026, date: null, price: null, place: null, note: null, rating: null, createdAt: 0, ...g });
 
@@ -89,4 +89,14 @@ test('sumPrices et meanRating : un cadeau commun compté une fois, sans prix = 0
   assert.equal(sumPrices([]), 0);
   assert.equal(meanRating([a, b, c]), 7.5);
   assert.equal(meanRating([c]), null);
+});
+
+test('anniversaire seulement : ni carte dans À venir, ni ligne à Noël, ni cadeaux dans le suivi', () => {
+  const hugo: Person = { ...person(9, 'Hugo', 5, 12), giftTracking: false };
+  const forHugo = gift({ personIds: [9], occasion: 'birthday', year: 2026, price: 20 });
+  const shared = gift({ personIds: [1, 9], price: 50 });
+  const cards = upcoming({ people: [camille, hugo], gifts: [forHugo, shared], today: '2026-12-04' });
+  assert.deepEqual(cards.map((c) => [c.kind, c.rows.map((r) => r.person.name)]), [['christmas', ['Camille']], ['birthday', ['Camille']]]);
+  const scope = tracked({ people: [camille, hugo], gifts: [forHugo, shared] });
+  assert.deepEqual([scope.people.map((p) => p.name), scope.gifts.map((g) => g.id)], [['Camille'], [shared.id]]);
 });

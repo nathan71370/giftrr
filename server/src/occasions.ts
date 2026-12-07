@@ -23,6 +23,23 @@ export function validDayMonth(day: number, month: number): boolean {
   return Number.isInteger(day) && Number.isInteger(month) && validDate(iso(2024, month, day));
 }
 
+export type BirthDate = { day: number; month: number; year: number | null };
+
+/** Lit un anniversaire écrit « AAAA-MM-JJ », ou sans année « --MM-JJ » ou « MM-JJ ». `null` si ce n'est pas une date qui existe. */
+export function parseBirthday(v: unknown): BirthDate | null {
+  const m = typeof v === 'string' ? /^(?:(\d{4})-|--)?(\d{2})-(\d{2})$/.exec(v.trim()) : null;
+  if (!m) return null;
+  const [year, month, day] = [m[1] ? Number(m[1]) : null, Number(m[2]), Number(m[3])];
+  if (year === null ? !validDayMonth(day, month) : !validDate(iso(year, month, day))) return null;
+  return { day, month, year };
+}
+
+/** L'anniversaire tel qu'on l'échange : « AAAA-MM-JJ », « --MM-JJ » sans année, `null` s'il est inconnu. */
+export function birthdayText(p: Pick<Person, 'birthDay' | 'birthMonth' | 'birthYear'>): string | null {
+  if (!p.birthDay || !p.birthMonth) return null;
+  return p.birthYear ? iso(p.birthYear, p.birthMonth, p.birthDay) : `--${pad(p.birthMonth)}-${pad(p.birthDay)}`;
+}
+
 /** L'anniversaire de la personne cette année-là ; un 29 février se fête le 28 hors année bissextile. */
 export function birthdayIn(p: Person, year: number): string | null {
   if (!p.birthDay || !p.birthMonth) return null;
@@ -79,7 +96,9 @@ export type Upcoming = { key: string; kind: Occasion; date: string; year: number
 export const WINDOW_DAYS = 364;
 const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, 'fr');
 
-export function upcoming({ people, gifts, today }: Pick<State, 'people' | 'gifts' | 'today'>): Upcoming[] {
+export function upcoming({ people: everyone, gifts, today }: Pick<State, 'people' | 'gifts' | 'today'>): Upcoming[] {
+  // Une personne « anniversaire seulement » n'a pas d'occasion à préparer.
+  const people = everyone.filter((p) => p.giftTracking);
   const row = (person: Person, kind: Occasion, year: number, only?: Gift): UpcomingRow => ({
     person,
     bought: only ? [only] : gifts.filter((g) => g.status === 'bought' && g.occasion === kind && g.year === year && g.personIds.includes(person.id)),
@@ -106,6 +125,35 @@ export function upcoming({ people, gifts, today }: Pick<State, 'people' | 'gifts
     out.push({ key: `t${g.id}`, kind: 'treat', date: g.date, year: Number(g.date.slice(0, 4)), days, age: null, rows: who.map((p) => row(p, 'treat', g.year!, g)) });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
+}
+
+/** Ce que montre le suivi des cadeaux : les personnes suivies, et les cadeaux qui ont au moins un destinataire suivi. */
+export function tracked<T extends Pick<State, 'people' | 'gifts'>>({ people, gifts }: T): Pick<State, 'people' | 'gifts'> {
+  const kept = people.filter((p) => p.giftTracking);
+  const ids = new Set(kept.map((p) => p.id));
+  return { people: kept, gifts: gifts.filter((g) => g.personIds.some((id) => ids.has(id))) };
+}
+
+/**
+ * Un anniversaire à venir. `gift` : `null` pour une personne sans suivi des cadeaux, sinon ce qui est prêt
+ * pour cet anniversaire-là (« bought » : acheté, « idea » : une idée notée pour lui, « none » : rien).
+ */
+export type Birthday = { person: Person; date: string; days: number; age: number | null; gift: 'bought' | 'idea' | 'none' | null };
+
+/** Les prochains anniversaires de tout le monde, suivi des cadeaux ou non, du plus proche au plus lointain ; `days` borne la fenêtre. */
+export function birthdays({ people, gifts, today }: Pick<State, 'people' | 'gifts' | 'today'>, days: number = WINDOW_DAYS + 2): Birthday[] {
+  const out: Birthday[] = [];
+  for (const p of people) {
+    const date = nextBirthday(p, today);
+    if (!date) continue;
+    const left = daysUntil(date, today);
+    if (left > days) continue;
+    const year = Number(date.slice(0, 4));
+    const mine = gifts.filter((g) => g.occasion === 'birthday' && g.year === year && g.personIds.includes(p.id));
+    const gift = !p.giftTracking ? null : mine.some((g) => g.status === 'bought') ? 'bought' : mine.length ? 'idea' : 'none';
+    out.push({ person: p, date, days: left, age: ageAt(p, year), gift });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || byName(a.person, b.person));
 }
 
 /** « Camille », « Papa et Maman », « Léa, Tom et Zoé » (« and » en anglais). */

@@ -181,6 +181,7 @@ export function registerIdeas(app: Hono, ctx: Ctx): void {
     const state = readState(ctx);
     const person = state.people.find((p) => p.id === b.personId);
     if (!person) return fail(c, 404, 'introuvable', m.personGone);
+    if (!person.giftTracking) return fail(c, 400, 'invalide', m.giftNoTracking(person.name));
     if (!ctx.ideas) return fail(c, 503, 'ia_absente', m.aiOff);
     const req: IdeaRequest = {
       personId: person.id,

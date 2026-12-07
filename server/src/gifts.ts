@@ -32,6 +32,9 @@ export function draftGift(b: Record<string, unknown>, before: Draft | undefined,
   if (personIds.length !== rawIds.length) return m.giftTwice;
   const who = personIds.map((id) => people.find((p) => p.id === id));
   if (who.some((p) => !p)) return m.giftWhoGone;
+  // Pas de nouveau cadeau pour une personne « anniversaire seulement » ; ceux qu'elle avait déjà restent modifiables.
+  const birthdayOnly = who.find((p) => !p!.giftTracking && !before?.personIds.includes(p!.id));
+  if (birthdayOnly) return m.giftNoTracking(birthdayOnly.name);
 
   const status = has('status') ? b.status : before?.status ?? 'idea';
   if (status !== 'idea' && status !== 'bought') return m.giftStatus;
@@ -79,26 +82,29 @@ export function draftGift(b: Record<string, unknown>, before: Draft | undefined,
   return out;
 }
 
-export function registerGifts(app: Hono, { db, now, today }: Ctx): void {
-  const write = (d: Draft, id?: number): number => {
-    db.exec('BEGIN');
-    try {
-      let giftId = id;
-      if (giftId === undefined) {
-        giftId = Number(db.prepare('INSERT INTO gifts (title, status, occasion, year, date, price, place, note, rating, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.note, d.rating, now()).lastInsertRowid);
-      } else {
-        db.prepare('UPDATE gifts SET title = ?, status = ?, occasion = ?, year = ?, date = ?, price = ?, place = ?, note = ?, rating = ? WHERE id = ?').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.note, d.rating, giftId);
-        db.prepare('DELETE FROM gift_people WHERE gift_id = ?').run(giftId);
-      }
-      const link = db.prepare('INSERT INTO gift_people (gift_id, person_id) VALUES (?, ?)');
-      for (const p of d.personIds) link.run(giftId, p);
-      db.exec('COMMIT');
-      return giftId;
-    } catch (e) {
-      db.exec('ROLLBACK');
-      throw e;
+/** Écrit un cadeau vérifié par `draftGift` (création sans `id`) et renvoie son identifiant. */
+export function writeGift(db: DatabaseSync, d: Draft, now: number, id?: number): number {
+  db.exec('BEGIN');
+  try {
+    let giftId = id;
+    if (giftId === undefined) {
+      giftId = Number(db.prepare('INSERT INTO gifts (title, status, occasion, year, date, price, place, note, rating, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.note, d.rating, now).lastInsertRowid);
+    } else {
+      db.prepare('UPDATE gifts SET title = ?, status = ?, occasion = ?, year = ?, date = ?, price = ?, place = ?, note = ?, rating = ? WHERE id = ?').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.note, d.rating, giftId);
+      db.prepare('DELETE FROM gift_people WHERE gift_id = ?').run(giftId);
     }
-  };
+    const link = db.prepare('INSERT INTO gift_people (gift_id, person_id) VALUES (?, ?)');
+    for (const p of d.personIds) link.run(giftId, p);
+    db.exec('COMMIT');
+    return giftId;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+export function registerGifts(app: Hono, { db, now, today }: Ctx): void {
+  const write = (d: Draft, id?: number): number => writeGift(db, d, now(), id);
 
   app.post('/api/gifts', async (c) => {
     const d = draftGift(await body(c), undefined, allPeople(db), today(), messagesFor(c));

@@ -30,6 +30,9 @@ const fr = {
   ratingLater: 'Tu pourras noter ce cadeau une fois offert.',
   giftGone: 'Ce cadeau n’existe plus.',
   currency: 'Cette devise n’est pas reconnue.',
+  giftNoTracking: (name: string) => `${name} est en « anniversaire seulement » : active d’abord le suivi de ses cadeaux.`,
+  daysInvalid: 'Le nombre de jours va de 0 à 366.',
+  importInvalid: 'Envoie une liste de 1 à 1000 anniversaires : [{"name": "…", "birthday": "AAAA-MM-JJ" ou "--MM-JJ"}].',
   aiOff: 'L’IA n’est pas configurée : il manque la clé.',
   aiDown: 'L’IA ne répond pas, réessaie plus tard.',
 };
@@ -63,6 +66,9 @@ const en: Messages = {
   ratingLater: 'You can score this gift once it has been given.',
   giftGone: 'This gift no longer exists.',
   currency: 'This currency is not recognised.',
+  giftNoTracking: (name) => `${name} is “birthday only”: turn on gift tracking for them first.`,
+  daysInvalid: 'The number of days goes from 0 to 366.',
+  importInvalid: 'Send a list of 1 to 1000 birthdays: [{"name": "…", "birthday": "YYYY-MM-DD" or "--MM-DD"}].',
   aiOff: 'The AI is not set up: its key is missing.',
   aiDown: 'The AI is not answering, try again later.',
 };

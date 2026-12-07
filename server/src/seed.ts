@@ -28,6 +28,13 @@ const jo = await post('/api/people', { name: say('Josiane', 'Susan'), birthDay: 
 const marc = await post('/api/people', { name: say('Marc', 'Mark'), birthDay: 2, birthMonth: 10, birthYear: 1960, relation: say('papa', 'dad'), tastes: say('Vélo, bricolage, jazz.', 'Cycling, DIY, jazz.') });
 const lea = await post('/api/people', { name: say('Léa', 'Leah'), birthDay: 27, birthMonth: 12, birthYear: 2001, relation: say('sœur', 'sister') });
 const tom = await post('/api/people', { name: 'Tom', birthDay: 29, birthMonth: 2, birthYear: 2020, relation: say('neveu', 'nephew'), tastes: say('Dinosaures, Lego, tout ce qui roule.', 'Dinosaurs, Lego, anything with wheels.') });
+// Des anniversaires à souhaiter, sans cadeau à prévoir : ils n'apparaissent que dans Anniversaires.
+const birthdayOnly = [
+  { name: say('Inès', 'Grace'), birthDay: 11, birthMonth: 12, relation: say('amie', 'friend') },
+  { name: say('Hugo', 'Oliver'), birthDay: 23, birthMonth: 12, birthYear: 1990, relation: say('collègue', 'colleague') },
+  { name: say('Tante Rose', 'Aunt Rose'), birthDay: 8, birthMonth: 3, birthYear: 1958 },
+];
+for (const p of birthdayOnly) await post('/api/people', { ...p, giftTracking: false });
 
 type G = { title: string; personIds: number[]; occasion?: string; year?: number; date?: string; price?: number; place?: string; note?: string; rating?: number; status?: string };
 const gifts: G[] = [
@@ -57,4 +64,4 @@ for (const { rating, ...g } of gifts) {
   const id = await post('/api/gifts', { status: 'bought', ...g });
   if (rating !== undefined) await patch(id, { rating });
 }
-console.log(`Demo installed: 5 people, ${gifts.length} gifts.`);
+console.log(`Demo installed: 5 people, ${birthdayOnly.length} birthday-only people, ${gifts.length} gifts.`);

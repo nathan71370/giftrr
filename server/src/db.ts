@@ -45,5 +45,7 @@ export function openDb(path: string): DatabaseSync {
   // Bases créées avant le mode masqué.
   const cols = db.prepare('PRAGMA table_info(people)').all() as { name: string }[];
   if (!cols.some((c) => c.name === 'hidden')) db.exec('ALTER TABLE people ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
+  // Bases créées avant les personnes « anniversaire seulement » : tout le monde garde son suivi des cadeaux.
+  if (!cols.some((c) => c.name === 'gift_tracking')) db.exec('ALTER TABLE people ADD COLUMN gift_tracking INTEGER NOT NULL DEFAULT 1');
   return db;
 }

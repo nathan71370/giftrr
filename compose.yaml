@@ -21,6 +21,8 @@ services:
       LLM_PROVIDER: "${LLM_PROVIDER:-}"
       LLM_API_KEY: "${LLM_API_KEY:-}"
       LLM_MODEL: "${LLM_MODEL:-}"
+      # MCP server on /mcp for an AI assistant, optional: off while the token is empty.
+      MCP_TOKEN: "${MCP_TOKEN:-}"
     volumes:
       - giftrr-data:/data
 

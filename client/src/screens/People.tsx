@@ -23,6 +23,7 @@ export function People() {
   const mask = useMask();
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
+  const birthdayOnly = useApp((s) => s.everyone.length - s.people.length);
   return (
     <div className="page" style={{ maxWidth: 'none' }}>
       {people.length === 0 && <div className="empty"><p>{t.upcoming.nobody}</p></div>}
@@ -54,6 +55,7 @@ export function People() {
         <button type="button" className="btn" onClick={() => openPerson('new')}>{t.upcoming.addPerson}</button>
         <a className="link" href="/api/export" download>{t.people.export}</a>
       </div>
+      {birthdayOnly > 0 && <p className="muted">{t.people.birthdayOnly(birthdayOnly)} <a className="link" href="#/anniversaires">{t.people.seeBirthdays}</a></p>}
     </div>
   );
 }
@@ -65,7 +67,20 @@ export function PersonPage({ id }: { id: number }) {
   const mask = useMask();
   const [group, setGroup] = useState<Group>(storedGroup);
   const pickGroup = (g: Group) => { setGroup(g); try { localStorage.setItem(GROUP_KEY, g); } catch { /* navigation privée */ } };
+  const birthdayOnly = useApp((s) => s.everyone.find((x) => x.id === id && !x.giftTracking));
   const p = people.find((x) => x.id === id);
+  if (birthdayOnly) {
+    return (
+      <div className="page">
+        <header className="profile-head" style={{ marginBottom: 0 }}>
+          <span className="avatar" aria-hidden="true">{birthdayOnly.name.slice(0, 1).toUpperCase()}</span>
+          <div><h2>{birthdayOnly.name}</h2><p className="muted">{[birthdayOnly.relation, birthdayLine(birthdayOnly, today)].filter(Boolean).join(' · ') || t.people.birthdayUnknown}</p></div>
+          <div className="profile-actions"><button type="button" className="btn btn-quiet btn-sm" onClick={() => openPerson(id)}>{t.people.edit}</button></div>
+        </header>
+        <p className="note">{t.people.onlyNotice(birthdayOnly.name)} <a className="link" href="#/anniversaires">{t.people.seeBirthdays}</a></p>
+      </div>
+    );
+  }
   if (!p) return <div className="empty"><p>{t.people.gone}</p><a className="btn" href="#/personnes">{t.people.seeEveryone}</a></div>;
 
   const mine = gifts.filter((g) => g.personIds.includes(id));

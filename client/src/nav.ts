@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
 export type Route =
-  | { name: 'upcoming' } | { name: 'years'; year?: number } | { name: 'people' } | { name: 'person'; id: number } | { name: 'ideas'; personId?: number };
+  | { name: 'upcoming' } | { name: 'birthdays' } | { name: 'years'; year?: number } | { name: 'people' } | { name: 'person'; id: number } | { name: 'ideas'; personId?: number };
 
 export function parse(hash: string): Route {
   const [, a, b] = hash.replace(/^#/, '').split('/');
   const n = b ? Number(b) : NaN;
   switch (a) {
+    case 'anniversaires': return { name: 'birthdays' };
     case 'annees': return { name: 'years', year: Number.isInteger(n) ? n : undefined };
     case 'personnes': return { name: 'people' };
     case 'personne': return Number.isInteger(n) ? { name: 'person', id: n } : { name: 'people' };

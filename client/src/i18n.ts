@@ -10,8 +10,8 @@ const n = (count: number, one: string, many: string) => `${count} ${count > 1 ? 
 
 const fr = {
   locale: 'fr-FR',
-  nav: { label: 'Navigation principale', upcoming: 'À venir', years: 'Années', people: 'Personnes', ideas: 'Idées', add: 'Ajouter un cadeau', addShort: 'Ajouter' },
-  titles: { upcoming: 'À venir', years: 'Année par année', people: 'Personnes', person: 'Personnes', ideas: 'Des idées de cadeaux' },
+  nav: { label: 'Navigation principale', upcoming: 'À venir', birthdays: 'Anniversaires', birthdaysShort: 'Anniv.', years: 'Années', people: 'Personnes', ideas: 'Idées', add: 'Ajouter un cadeau', addShort: 'Ajouter' },
+  titles: { upcoming: 'À venir', birthdays: 'Anniversaires', years: 'Année par année', people: 'Personnes', person: 'Personnes', ideas: 'Des idées de cadeaux' },
   loading: 'Chargement de tes cadeaux',
   down: 'Giftrr ne répond pas.',
   retry: 'Réessayer',
@@ -80,6 +80,21 @@ const fr = {
     more: (count: number) => `Et ${count} de plus dans Années.`,
     total: (price: string) => `${price} au total`,
   },
+  birthdays: {
+    today: 'Aujourd’hui',
+    week: 'Dans les 7 jours',
+    month: 'Plus tard ce mois-ci',
+    none: 'Aucun anniversaire pour l’instant. Ajoute le premier juste au-dessus.',
+    addTitle: 'Ajouter un anniversaire',
+    addHint: 'Pour quelqu’un à qui tu veux le souhaiter, sans suivre ses cadeaux.',
+    name: 'Prénom ou nom',
+    add: 'Ajouter',
+    needDate: 'Indique le jour et le mois.',
+    bought: 'Cadeau acheté',
+    idea: 'Une idée notée',
+    nothing: 'Rien d’acheté',
+    open: (name: string) => `Modifier ${name}`,
+  },
   years: {
     label: 'Année',
     giftsIn: (count: number, year: number) => `${n(count, 'cadeau', 'cadeaux')} en ${year}`,
@@ -114,6 +129,9 @@ const fr = {
     byYear: 'Par année',
     byOccasion: 'Par occasion',
     sectionAverage: (score: string) => `Moyenne ${score} sur 10`,
+    birthdayOnly: (count: number) => `${n(count, 'personne', 'personnes')} en « anniversaire seulement ».`,
+    seeBirthdays: 'Voir les anniversaires',
+    onlyNotice: (name: string) => `${name} est en « anniversaire seulement » : pas de cadeaux à suivre. Tu peux activer le suivi depuis sa fiche.`,
   },
   ideas: {
     needPerson: 'Ajoute d’abord une personne pour lui chercher des idées.',
@@ -175,14 +193,16 @@ const fr = {
     tastes: 'Ses goûts',
     tastesExample: 'Ce qu’elle ou il aime, ses tailles, ce qu’il ne faut surtout pas offrir…',
     removePerson: 'Retirer de la liste',
+    tracking: 'Suivre ses cadeaux',
+    trackingHint: 'Décoche pour ne garder que son anniversaire : la personne n’apparaît alors que dans Anniversaires. Ses cadeaux déjà notés sont conservés et reviennent si tu recoches.',
   },
 };
 export type Dict = typeof fr;
 
 const en: Dict = {
   locale: 'en-GB',
-  nav: { label: 'Main navigation', upcoming: 'Upcoming', years: 'Years', people: 'People', ideas: 'Ideas', add: 'Add a gift', addShort: 'Add' },
-  titles: { upcoming: 'Upcoming', years: 'Year by year', people: 'People', person: 'People', ideas: 'Gift ideas' },
+  nav: { label: 'Main navigation', upcoming: 'Upcoming', birthdays: 'Birthdays', birthdaysShort: 'Birthdays', years: 'Years', people: 'People', ideas: 'Ideas', add: 'Add a gift', addShort: 'Add' },
+  titles: { upcoming: 'Upcoming', birthdays: 'Birthdays', years: 'Year by year', people: 'People', person: 'People', ideas: 'Gift ideas' },
   loading: 'Loading your gifts',
   down: 'Giftrr is not answering.',
   retry: 'Try again',
@@ -251,6 +271,21 @@ const en: Dict = {
     more: (count) => `And ${count} more in Years.`,
     total: (price) => `${price} in total`,
   },
+  birthdays: {
+    today: 'Today',
+    week: 'In the next 7 days',
+    month: 'Later this month',
+    none: 'No birthday yet. Add the first one just above.',
+    addTitle: 'Add a birthday',
+    addHint: 'For someone you want to wish a happy birthday, without tracking their gifts.',
+    name: 'Name',
+    add: 'Add',
+    needDate: 'Enter the day and the month.',
+    bought: 'Gift bought',
+    idea: 'An idea noted',
+    nothing: 'Nothing bought',
+    open: (name) => `Edit ${name}`,
+  },
   years: {
     label: 'Year',
     giftsIn: (count, year) => `${n(count, 'gift', 'gifts')} in ${year}`,
@@ -285,6 +320,9 @@ const en: Dict = {
     byYear: 'By year',
     byOccasion: 'By occasion',
     sectionAverage: (score) => `Average ${score} out of 10`,
+    birthdayOnly: (count) => `${n(count, 'person is', 'people are')} “birthday only”.`,
+    seeBirthdays: 'See birthdays',
+    onlyNotice: (name) => `${name} is “birthday only”: no gifts to track. You can turn gift tracking on from their details.`,
   },
   ideas: {
     needPerson: 'Add a person first to look for ideas for them.',
@@ -346,6 +384,8 @@ const en: Dict = {
     tastes: 'Their tastes',
     tastesExample: 'What they like, their sizes, what you should never give them…',
     removePerson: 'Remove from the list',
+    tracking: 'Track their gifts',
+    trackingHint: 'Untick to keep only their birthday: the person then shows up in Birthdays only. Gifts already noted are kept and come back if you tick it again.',
   },
 };
 

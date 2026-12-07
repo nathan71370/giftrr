@@ -19,6 +19,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 ## What it does
 
 - **Upcoming**: the occasions of the next twelve months, nearest first, showing for each person what is bought, or a clearly visible "nothing bought yet".
+- **Birthdays**: every birthday you want to remember, nearest first, with the days left and the age they turn. People can be "birthday only": you wish them a happy birthday but buy them nothing, so they stay out of the gift screens.
 - **Three occasions**: birthdays and Christmas come back every year on a fixed date; a "just because" gift carries its own date.
 - **Idea or bought**: each person has an idea box; one click on "Bought" files the idea under their next occasion.
 - **A score out of 10** once the gift has been given, to remember what went down well.
@@ -26,6 +27,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Year by year**: the total spent and every gift, grouped by occasion, with filters by person and by occasion.
 - **Totals everywhere**: what each upcoming occasion costs, per person too, and on a person's page a total and an average score per year or per occasion.
 - **AI ideas** (optional): a small model suggests gifts from the person's tastes and from what they liked before, and never suggests something already on the list.
+- **MCP server** (optional): your AI assistant can read people, birthdays and gifts, and note ideas.
 - **Hidden mode**: hide one person's gifts and prices on every screen, for when they look at the app with you.
 - **English and French**: the interface follows your browser's language, and a button switches between the two.
 - **Your currency**: euros by default, changed in one click at the top right.
@@ -53,7 +55,7 @@ Then open http://localhost:3000. With Docker Compose, grab [`compose.yaml`](comp
 docker compose up -d
 ```
 
-To try it with a made-up family (on an empty database only):
+To try it with a made-up family and a few birthday-only friends (on an empty database only):
 
 ```bash
 docker exec giftrr node server/dist/seed.js
@@ -87,6 +89,7 @@ Everything is optional. Set the variables in the environment or in a `.env` file
 | `LLM_PROVIDER` | `openai` (any OpenAI-compatible service) or `anthropic` (Claude) | guessed from the key |
 | `LLM_BASE_URL` | address of an OpenAI-compatible service (ignored with Claude) | Groq |
 | `LLM_MODEL` | model to use | `openai/gpt-oss-20b`, or `claude-opus-5-5` with Claude |
+| `MCP_TOKEN` | token of the MCP server on `/mcp`; without it, the MCP server is switched off | none |
 | `GIFTRR_HOST` | hostname (`compose.traefik.yaml`, required there) | none |
 | `TRAEFIK_NETWORK`, `TRAEFIK_ENTRYPOINT` | Traefik's Docker network and entrypoint | `traefik`, `websecure` |
 
@@ -97,6 +100,42 @@ It works with any service that speaks the OpenAI API: [Groq](https://console.gro
 It also works with [Claude](https://platform.claude.com/): put an Anthropic key (`sk-ant-…`) in `LLM_API_KEY` and Giftrr talks to the Anthropic API directly. `LLM_MODEL` picks the model (`claude-opus-5-5` by default, `claude-haiku-5-5` for a cheaper one).
 
 On each request, Giftrr sends that service the first name, age, relationship, tastes and gift history of the chosen person, and nothing else. If you do not want anything to leave your network, leave the key empty or point to a local model.
+
+### Birthdays
+
+The **Birthdays** screen lists everyone who has a birthday, grouped by today, the next 7 days, the rest of the month, then month by month. The year of birth is optional: without it, no age is shown. For people with gift tracking, it also says whether a gift is bought, an idea is noted, or nothing is ready for that birthday.
+
+The quick-add form at the top creates a "birthday only" person: they show up in Birthdays and nowhere else (not in Upcoming, Christmas, the totals or the AI ideas). **Track their gifts**, in a person's details, switches between the two at any time; gifts already noted are kept while tracking is off and come back when it is on again.
+
+To move a whole birthday calendar in, send a list to the import:
+
+```bash
+curl -X POST http://localhost:3000/api/birthdays/import \
+  -H 'content-type: application/json' \
+  -d '[{"name": "Grace", "birthday": "--12-11"}, {"name": "Oliver", "birthday": "1990-12-23"}]'
+```
+
+`birthday` is `YYYY-MM-DD`, or `--MM-DD` (also `MM-DD`) when the year is unknown. New names become birthday-only people. A name already in the list (case and accents ignored) is never duplicated: its birthday is only filled in when it is missing, or its year when the day and month match. The answer lists what was `created`, `completed` and `skipped` (with a reason: `already_set`, `different`, `invalid_name`, `invalid_birthday`), so running the same import twice changes nothing. At most 1000 lines per call.
+
+`GET /api/birthdays?days=30` returns the birthdays of the next 30 days (everyone's without `days`).
+
+### MCP server
+
+Giftrr can serve an [MCP](https://modelcontextprotocol.io) endpoint on `/mcp` (Streamable HTTP, stateless, JSON answers) so that an AI assistant reads your data and notes ideas. It is off until you set `MCP_TOKEN`; every request must then carry `Authorization: Bearer <MCP_TOKEN>`. Unlike the rest of Giftrr, `/mcp` is therefore protected, but anyone who holds the token reads everything: keep it secret and keep the same network rules as for the app.
+
+```bash
+claude mcp add --transport http giftrr http://localhost:3000/mcp --header "Authorization: Bearer $MCP_TOKEN"
+```
+
+| Tool | Arguments | What it does |
+| --- | --- | --- |
+| `list_people` | none | everyone, with their birthday, relationship, tastes, and the `giftTracking` and `hidden` flags |
+| `upcoming_birthdays` | `days` (optional, 30 by default, 0 to 366) | birthdays of the next days, with the age they turn and whether a gift is ready |
+| `list_gifts` | `person`, `year`, `include_hidden` (all optional) | gifts and ideas, past and upcoming (`idea`, `planned`, `given`) |
+| `add_idea` | `person`, `title`, then optional `note`, `price`, `place` (a shop or a link) | notes an idea in that person's idea box |
+| `add_birthday` | `name`, `birthday` | same rules as the import, for one person |
+
+`person` is a name (case and accents ignored) or an id from `list_people`. The gifts of a person in hidden mode come back without their title, price, place, note or score unless the assistant passes `include_hidden: true`, and `upcoming_birthdays` does not say whether their gift is ready. `add_idea` is refused for a birthday-only person.
 
 ## Data and backup
 
@@ -117,7 +156,7 @@ Node 24. The server is [Hono](https://hono.dev) with `node:sqlite`; the client i
 
 ```bash
 npm install
-npm run seed       # demo family (empty database only); `npm run seed -- fr` for French
+npm run seed       # demo family and birthdays (empty database only); `npm run seed -- fr` for French
 npm run dev        # client on http://localhost:5187, API on port 3007
 npm test
 npm run typecheck

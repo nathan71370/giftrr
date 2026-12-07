@@ -17,6 +17,8 @@ export type Person = {
   tastes: string | null;
   /** mode masqué : ses cadeaux et leurs montants sont cachés à l'écran, sur tous les appareils */
   hidden: boolean;
+  /** suivi des cadeaux ; faux = « anniversaire seulement » : la personne n'apparaît que dans Anniversaires */
+  giftTracking: boolean;
 };
 
 export type Gift = {

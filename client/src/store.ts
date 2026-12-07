@@ -2,11 +2,16 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Api, GiftInput, PersonInput } from './api.ts';
 import { lang, t } from './i18n.ts';
 import { setCurrency } from './labels.ts';
-import type { Gift, Person } from './types.ts';
+import { tracked, type Gift, type Person } from './types.ts';
 
 export type AppState = {
+  /** le suivi des cadeaux : les personnes suivies, et leurs cadeaux. C'est ce que lisent les écrans de cadeaux. */
   people: Person[];
   gifts: Gift[];
+  /** tout le monde, personnes « anniversaire seulement » comprises : pour Anniversaires et les fiches */
+  everyone: Person[];
+  /** tous les cadeaux, y compris ceux gardés de côté pour une personne passée en « anniversaire seulement » */
+  allGifts: Gift[];
   today: string;
   ai: boolean;
   /** devise des prix, partagée par tous les appareils */
@@ -28,25 +33,27 @@ export type AppState = {
 };
 
 const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, lang);
+/** Range tout le monde et tous les cadeaux, et en tire ce que montre le suivi des cadeaux. */
+const scoped = (everyone: Person[], allGifts: Gift[]) => ({ everyone, allGifts, ...tracked({ people: everyone, gifts: allGifts }) });
 
 export function createAppStore(api: Api): StoreApi<AppState> {
   return createStore<AppState>((set, get) => {
-    const putGift = (g: Gift) => set({ gifts: get().gifts.some((x) => x.id === g.id) ? get().gifts.map((x) => (x.id === g.id ? g : x)) : [...get().gifts, g] });
+    const putGift = (g: Gift) => set(scoped(get().everyone, get().allGifts.some((x) => x.id === g.id) ? get().allGifts.map((x) => (x.id === g.id ? g : x)) : [...get().allGifts, g]));
     return {
-      people: [], gifts: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
+      people: [], gifts: [], everyone: [], allGifts: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
       async load() {
         try {
           const state = await api.state();
           // Avant d'afficher : les prix se rédigent dans cette devise.
           setCurrency(state.currency);
-          set({ ...state, loaded: true });
+          set({ ...state, ...scoped(state.people, state.gifts), loaded: true });
         } catch {
           set({ loaded: true, error: t.errors.load });
         }
       },
       async savePerson(input, id) {
         const p = id === undefined ? await api.addPerson(input) : await api.patchPerson(id, input);
-        set({ people: [...get().people.filter((x) => x.id !== p.id), p].sort(byName) });
+        set(scoped([...get().everyone.filter((x) => x.id !== p.id), p].sort(byName), get().allGifts));
         return p;
       },
       async saveGift(input, id) {
@@ -66,12 +73,12 @@ export function createAppStore(api: Api): StoreApi<AppState> {
         }
       },
       async removeGift(id) {
-        const before = get().gifts;
-        set({ gifts: before.filter((g) => g.id !== id) });
+        const before = get().allGifts;
+        set(scoped(get().everyone, before.filter((g) => g.id !== id)));
         try {
           await api.deleteGift(id);
         } catch {
-          set({ gifts: before, error: t.errors.removeGift });
+          set({ ...scoped(get().everyone, before), error: t.errors.removeGift });
         }
       },
       async removePerson(id) {
