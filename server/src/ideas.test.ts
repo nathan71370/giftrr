@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rig } from './apptest.ts';
-import { buildPrompt, cleanIdeas, createLlmIdeaMaker } from './ideas.ts';
+import { buildPrompt, cleanIdeas, createAnthropicIdeaMaker, createLlmIdeaMaker, providerOf } from './ideas.ts';
 import type { Gift, Person } from './types.ts';
 
 test('cleanIdeas : ne lève jamais, quelle que soit la réponse', () => {
@@ -105,4 +105,32 @@ test('createLlmIdeaMaker : bonne adresse, clé en en-tête, JSON décodé, texte
   assert.equal(await bavard.suggest({ system: 's', user: 'u' }), null);
   const ko = createLlmIdeaMaker({ baseUrl: 'https://x', apiKey: 'k', model: 'm', fetch: answer('', 429) });
   await assert.rejects(() => ko.suggest({ system: 's', user: 'u' }), /429/);
+});
+
+test('providerOf : demandé, sinon deviné à la clé', () => {
+  assert.equal(providerOf('gsk_abc'), 'openai');
+  assert.equal(providerOf('sk-ant-abc'), 'anthropic');
+  assert.equal(providerOf('gsk_abc', 'Anthropic'), 'anthropic');
+  assert.equal(providerOf('sk-ant-abc', 'openai'), 'openai');
+});
+
+test('createAnthropicIdeaMaker : API Messages, clé transmise, format JSON imposé, refus et panne levés', async () => {
+  const calls: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+  const answer = (message: Record<string, unknown>, status = 200) => (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
+    return new Response(JSON.stringify(status === 200 ? { id: 'msg_1', type: 'message', role: 'assistant', model: 'm', usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn', ...message } : { type: 'error', error: { type: 'invalid_request_error', message: 'non' } }), { status, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  const text = (t: string) => ({ content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: t }] });
+  const maker = createAnthropicIdeaMaker({ apiKey: 'cle-de-test', model: 'claude-test', fetch: answer(text('{"ideas":[{"title":"Gourde","why":"x","price":30}]}')) });
+  assert.deepEqual(await maker.suggest({ system: 's', user: 'u' }), { ideas: [{ title: 'Gourde', why: 'x', price: 30 }] });
+  assert.equal(calls[0].url, 'https://api.anthropic.com/v1/messages');
+  assert.match(`${calls[0].headers.get('x-api-key')} ${calls[0].headers.get('authorization')}`, /cle-de-test/);
+  assert.equal(calls[0].body.model, 'claude-test');
+  assert.equal(calls[0].body.system, 's');
+  assert.deepEqual(calls[0].body.messages, [{ role: 'user', content: 'u' }]);
+  assert.equal((calls[0].body.output_config as { format: { type: string } }).format.type, 'json_schema');
+  const refus = createAnthropicIdeaMaker({ apiKey: 'k', model: 'm', fetch: answer({ content: [], stop_reason: 'refusal' }) });
+  await assert.rejects(() => refus.suggest({ system: 's', user: 'u' }), /declined/);
+  const ko = createAnthropicIdeaMaker({ apiKey: 'k', model: 'm', fetch: answer({}, 400) });
+  await assert.rejects(() => ko.suggest({ system: 's', user: 'u' }), /400/);
 });

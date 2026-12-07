@@ -84,14 +84,17 @@ Everything is optional. Set the variables in the environment or in a `.env` file
 | `GIFTRR_TZ` | time zone that decides what "today" is: a gift becomes "given" at midnight, local time | `Europe/Paris` |
 | `GIFTRR_CURRENCY` | starting currency (ISO code: `EUR`, `USD`, `GBP`…), until someone picks another one in the app | `EUR` |
 | `LLM_API_KEY` | key for the AI ideas; without it, only the Ideas screen is switched off | none |
-| `LLM_BASE_URL` | address of an OpenAI-compatible service | Groq |
-| `LLM_MODEL` | model to use | `openai/gpt-oss-20b` |
+| `LLM_PROVIDER` | `openai` (any OpenAI-compatible service) or `anthropic` (Claude) | guessed from the key |
+| `LLM_BASE_URL` | address of an OpenAI-compatible service (ignored with Claude) | Groq |
+| `LLM_MODEL` | model to use | `openai/gpt-oss-20b`, or `claude-opus-5-5` with Claude |
 | `GIFTRR_HOST` | hostname (`compose.traefik.yaml`, required there) | none |
 | `TRAEFIK_NETWORK`, `TRAEFIK_ENTRYPOINT` | Traefik's Docker network and entrypoint | `traefik`, `websecure` |
 
 ### AI ideas
 
 It works with any service that speaks the OpenAI API: [Groq](https://console.groq.com/keys) (free key, the default), OpenAI, OpenRouter, or an [Ollama](https://ollama.com) at home (`LLM_BASE_URL=http://ollama:11434/v1`, any key).
+
+It also works with [Claude](https://platform.claude.com/): put an Anthropic key (`sk-ant-…`) in `LLM_API_KEY` and Giftrr talks to the Anthropic API directly. `LLM_MODEL` picks the model (`claude-opus-5-5` by default, `claude-haiku-5-5` for a cheaper one).
 
 On each request, Giftrr sends that service the first name, age, relationship, tastes and gift history of the chosen person, and nothing else. If you do not want anything to leave your network, leave the key empty or point to a local model.
 

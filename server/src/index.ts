@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { openDb } from './db.ts';
-import { createLlmIdeaMaker } from './ideas.ts';
+import { createAnthropicIdeaMaker, createLlmIdeaMaker, providerOf } from './ideas.ts';
 import { DEFAULT_TIME_ZONE, todayIn } from './occasions.ts';
 import { DEFAULT_CURRENCY, validCurrency } from './types.ts';
 
@@ -31,11 +31,14 @@ if (!validCurrency(currency)) {
 
 const db = openDb(join(dataDir, 'giftrr.db'));
 const llmKey = env('LLM_API_KEY');
-const ideas = llmKey
-  ? createLlmIdeaMaker({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' })
-  : undefined;
+const llmProvider = llmKey ? providerOf(llmKey, env('LLM_PROVIDER')) : undefined;
+const ideas = !llmKey
+  ? undefined
+  : llmProvider === 'anthropic'
+    ? createAnthropicIdeaMaker({ apiKey: llmKey, model: env('LLM_MODEL') ?? 'claude-opus-5-5' })
+    : createLlmIdeaMaker({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' });
 const app = createApp({ db, staticDir, ideas, timeZone, currency });
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, AI: ${ideas ? 'on' : 'off'}, time zone: ${timeZone}, currency: ${currency})`);
+  console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, AI: ${ideas ? llmProvider : 'off'}, time zone: ${timeZone}, currency: ${currency})`);
 });

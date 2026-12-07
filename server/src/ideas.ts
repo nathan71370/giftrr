@@ -1,5 +1,6 @@
-// L'IA à idées : un petit LLM « compatible OpenAI » (Groq par défaut), jamais l'API Anthropic.
+// L'IA à idées : un LLM « compatible OpenAI » (Groq par défaut) ou Claude par l'API Anthropic, au choix.
 // Le serveur compose la demande à partir de l'historique, puis ne garde de la réponse que ce qui est exploitable.
+import Anthropic from '@anthropic-ai/sdk';
 import type { Hono } from 'hono';
 import { body, fail, readState, text, type Ctx } from './app.ts';
 import { ageAt, fold, giftDate, isGiven, listNames } from './occasions.ts';
@@ -117,6 +118,59 @@ export function createLlmIdeaMaker({ baseUrl, apiKey, model, fetch: f = fetch, t
       try { return JSON.parse(content); } catch { return null; }
     },
   };
+}
+
+export interface AnthropicOptions {
+  apiKey: string;
+  /** ex. claude-opus-5-5, claude-haiku-5-5 */
+  model: string;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+}
+
+/** Le format imposé à Claude : la réponse est forcément ce JSON-là. */
+const IDEAS_SCHEMA = {
+  type: 'object',
+  properties: {
+    ideas: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { title: { type: 'string' }, why: { type: 'string' }, price: { type: 'integer' } },
+        required: ['title', 'why', 'price'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['ideas'],
+  additionalProperties: false,
+} as const;
+
+export function createAnthropicIdeaMaker({ apiKey, model, fetch: f, timeoutMs = 60_000 }: AnthropicOptions): IdeaMaker {
+  const client = new Anthropic({ apiKey, timeout: timeoutMs, ...(f ? { fetch: f } : {}) });
+  return {
+    async suggest({ system, user }) {
+      const res = await client.messages.create({
+        model,
+        max_tokens: 4000,
+        system,
+        messages: [{ role: 'user', content: user }],
+        output_config: { format: { type: 'json_schema', schema: IDEAS_SCHEMA } },
+      });
+      if (res.stop_reason === 'refusal') throw new Error('the model declined to answer');
+      const content = res.content.find((b) => b.type === 'text')?.text ?? '';
+      try { return JSON.parse(content); } catch { return null; }
+    },
+  };
+}
+
+export type LlmProvider = 'openai' | 'anthropic';
+/** Le fournisseur demandé, sinon deviné : une clé Anthropic commence par « sk-ant- ». */
+export function providerOf(apiKey: string, asked?: string): LlmProvider {
+  const a = asked?.trim().toLowerCase();
+  if (a === 'anthropic' || a === 'claude') return 'anthropic';
+  if (a) return 'openai';
+  return apiKey.startsWith('sk-ant-') ? 'anthropic' : 'openai';
 }
 
 export function registerIdeas(app: Hono, ctx: Ctx): void {
