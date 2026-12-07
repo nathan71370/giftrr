@@ -33,13 +33,17 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Your currency**: euros by default, changed in one click at the top right.
 - Light and dark themes, designed for phones, installable as an app.
 
+| Birthdays | People |
+| --- | --- |
+| ![The "Birthdays" screen: a quick-add form, then the next birthdays with the age they turn and whether a gift is ready](docs/screenshots/birthdays.png) | ![The "People" screen: people whose gifts are tracked, then the birthday-only ones with a "Track their gifts" button](docs/screenshots/people.png) |
+
 | Year by year | A person's page |
 | --- | --- |
 | ![The gifts of 2025 by occasion, with their scores](docs/screenshots/years.png) | ![Camille's tastes, idea box and history](docs/screenshots/person.png) |
 
 | Dark theme | On a phone |
 | --- | --- |
-| ![The "Upcoming" screen in dark mode](docs/screenshots/dark.png) | ![The home screen and a gift's form on a phone](docs/screenshots/phone.png) |
+| ![The "Upcoming" screen in dark mode](docs/screenshots/dark.png) | ![The "Birthdays" screen and a gift's form on a phone](docs/screenshots/phone.png) |
 
 ## Install
 
@@ -105,7 +109,7 @@ On each request, Giftrr sends that service the first name, age, relationship, ta
 
 The **Birthdays** screen lists everyone who has a birthday, grouped by today, the next 7 days, the rest of the month, then month by month. The year of birth is optional: without it, no age is shown. For people with gift tracking, it also says whether a gift is bought, an idea is noted, or nothing is ready for that birthday.
 
-The quick-add form at the top creates a "birthday only" person: they show up in Birthdays and nowhere else (not in Upcoming, Christmas, the totals or the AI ideas). **Track their gifts**, in a person's details, switches between the two at any time; gifts already noted are kept while tracking is off and come back when it is on again.
+The quick-add form at the top creates a "birthday only" person: they show up in Birthdays and nowhere else (not in Upcoming, Christmas, the totals or the AI ideas). The **People** screen keeps the two apart: "Gifts tracked" first, then "Birthday only". One click on **Track their gifts** moves someone to the first group, and **Switch to birthday only**, at the bottom of a person's page, moves them back (the same switch is in a person's details). Gifts already noted are kept while tracking is off and come back when it is on again.
 
 To move a whole birthday calendar in, send a list to the import:
 

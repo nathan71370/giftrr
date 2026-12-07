@@ -322,7 +322,9 @@ button.sticker:hover { transform: rotate(0deg) scale(1.06); }
 /* ---- Anniversaires ---- */
 .bday-add { gap: 12px; }
 .bday-add h2 { margin-bottom: 2px; }
-.bday-add-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 10px; align-items: start; }
+.bday-add-row { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 2fr) auto; gap: 10px; align-items: start; }
+/* Sur grand écran, l'année garde la place d'afficher « (facultatif) » en entier. */
+@media (min-width: 761px) { .bday-add .form-row3 { grid-template-columns: 0.7fr 1.2fr 1.3fr; } }
 .bday-add .field, .bday-add .select select { background: var(--paper); }
 /* « janvier 2027 » prend sa majuscule. */
 .block h2.bday-title { margin-bottom: 4px; }
