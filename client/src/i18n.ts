@@ -1,8 +1,8 @@
 // French or English. With no choice, the browser language decides; the choice is kept on this device (see Inkrr).
 // All interface text lives here: `t` is the dictionary of the current language.
 // Changing language remounts the whole app (see main.tsx), so `t` is simply read during render.
-import { createLang } from 'inkrr';
-import { useLang as useStoredLang } from 'inkrr/react';
+import { createLang } from '@azrodorza/inkrr';
+import { useLang as useStoredLang } from '@azrodorza/inkrr/react';
 import type { Lang, Occasion } from './types.ts';
 
 const n = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;

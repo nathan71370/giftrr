@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { resolveLang } from 'inkrr';
+import { resolveLang } from '@azrodorza/inkrr';
 import { setLang, t } from './i18n.ts';
 import { currencyLabel, formatDate, formatDayMonth, formatRating, inDays, months, names, parsePrice, priceInput, setCurrency, formatPrice as rawPrice } from './labels.ts';
 

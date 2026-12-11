@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { createTheme } from 'inkrr';
-import { LangToggle, ThemeToggle } from 'inkrr/react';
+import { createTheme } from '@azrodorza/inkrr';
+import { LangToggle, ThemeToggle } from '@azrodorza/inkrr/react';
 import { CurrencyToggle } from './components/CurrencyToggle.tsx';
 import { lang, langStore, t } from './i18n.ts';
 import { useRoute, type Route } from './nav.ts';
