@@ -156,7 +156,7 @@ Everything lives in one SQLite file, `giftrr.db`, in the volume mounted on `/dat
 
 ## Development
 
-Node 24. The server is [Hono](https://hono.dev) with `node:sqlite`; the client is React and Vite, with no component library.
+Node 26. The server is [Hono](https://hono.dev) with `node:sqlite`; the client is React and Vite, with no component library.
 
 ```bash
 npm install
