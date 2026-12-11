@@ -34,7 +34,7 @@ function QuickAdd() {
   };
 
   return (
-    <form className="block form bday-add" onSubmit={add}>
+    <form className="surface-block form bday-add" onSubmit={add}>
       <div><h2>{t.birthdays.addTitle}</h2><p className="muted hint">{t.birthdays.addHint}</p></div>
       <div className="bday-add-row">
         <input className="field" required maxLength={60} placeholder={t.birthdays.name} aria-label={t.birthdays.name} value={name} onChange={(e) => setName(e.target.value)} />
@@ -88,7 +88,7 @@ export function Birthdays() {
       <QuickAdd />
       {groups.length === 0 && <p className="muted">{t.birthdays.none}</p>}
       {groups.map((g) => (
-        <section key={g.key} className="block" aria-labelledby={`bday-${g.key}`}>
+        <section key={g.key} className="surface-block" aria-labelledby={`bday-${g.key}`}>
           <h2 id={`bday-${g.key}`} className="bday-title">{groupTitle(g.key)}</h2>
           <ul className="lines">{g.list.map((b) => <Row key={b.person.id} b={b} />)}</ul>
         </section>

@@ -135,13 +135,13 @@ export function PersonPage({ id }: { id: number }) {
         </div>
       </header>
 
-      <section className="block">
+      <section className="surface-block">
         <div className="block-head"><h2>{t.people.tastes}</h2><button type="button" className="link" onClick={() => openPerson(id)}>{p.tastes ? t.people.edit : t.people.fill}</button></div>
         {p.tastes ? <p className="tastes">{p.tastes}</p> : <p className="muted">{t.people.tastesHint}</p>}
       </section>
 
       {mask.person(id) && (
-        <section className="block">
+        <section className="surface-block">
           <p>{t.mask.notice(p.name)}</p>
           <p style={{ marginTop: 10 }}><button type="button" className="btn btn-quiet btn-sm" onClick={() => reveal(id, true)}>{t.mask.reveal}</button></p>
         </section>
@@ -149,7 +149,7 @@ export function PersonPage({ id }: { id: number }) {
       {p.hidden && !mask.person(id) && <p className="note">{t.mask.revealed(p.name)} <button type="button" className="link" onClick={() => reveal(id, false)}>{t.mask.hideAgain}</button></p>}
       {!mask.person(id) && (
         <>
-      <section className="block">
+      <section className="surface-block">
         <div className="block-head"><h2>{t.people.ideaBox}</h2><button type="button" className="link" onClick={() => openGift({ personIds: [id], status: 'idea' })}>{t.people.noteIdea}</button></div>
         {ideas.length === 0 ? <p className="muted">{t.people.noIdeas}</p> : (
           <ul className="lines">
@@ -184,7 +184,7 @@ export function PersonPage({ id }: { id: number }) {
         const mean = meanRating(s.list);
         const score = mean === null ? null : formatRating(Math.round(mean * 10) / 10);
         return (
-        <section key={s.key} className="block">
+        <section key={s.key} className="surface-block">
           <div className="block-head">
             <h2>{s.title}</h2>
             <span className="block-sum">

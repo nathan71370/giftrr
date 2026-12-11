@@ -68,7 +68,7 @@ export function Upcoming() {
   return (
     <div className="page">
       {toRate.length > 0 && (
-        <section className="block" aria-label={t.upcoming.toRateLabel}>
+        <section className="surface-block" aria-label={t.upcoming.toRateLabel}>
           <h2>{t.upcoming.toRate(toRate.length)}</h2>
           <p className="muted hint">{t.upcoming.toRateHint}</p>
           <ul className="lines">{toRate.slice(0, 5).map((g) => <GiftLine key={g.id} gift={g} showOccasion />)}</ul>

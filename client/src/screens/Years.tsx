@@ -50,7 +50,7 @@ export function Years({ year }: { year?: number }) {
         const list = bought.filter((g) => g.occasion === o).sort((a, b) => (giftDate(a, people) ?? '').localeCompare(giftDate(b, people) ?? '') || byText(a.title, b.title));
         if (list.length === 0) return null;
         return (
-          <section key={o} className="block">
+          <section key={o} className="surface-block">
             <div className="block-head"><h2>{t.occasions[o]}</h2>{visible(list).length > 0 && <span className="muted">{formatPrice(sumPrices(visible(list)))}</span>}</div>
             <ul className="lines">{list.map((g) => <GiftLine key={g.id} gift={g} forPerson={person?.id} />)}</ul>
           </section>

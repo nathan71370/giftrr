@@ -88,7 +88,7 @@
 .line-end { display: flex; justify-content: flex-end; min-width: 52px; }
 .year-total { display: flex; align-items: baseline; gap: 12px; margin: 4px 0; }
 .year-total b { font: 800 40px/1 var(--display); font-stretch: 85%; font-variant-numeric: tabular-nums; }
-.block h2 { font: 700 16px var(--display); margin-bottom: 6px; }
+.surface-block h2 { font: 700 16px var(--display); margin-bottom: 6px; }
 .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .block-head h2 { margin: 0; }
 .tastes { white-space: pre-wrap; }
@@ -135,8 +135,8 @@
 @media (min-width: 761px) { .bday-add .form-row3 { grid-template-columns: 0.7fr 1.2fr 1.3fr; } }
 .bday-add .field, .bday-add .select select { background: var(--paper); }
 /* « janvier 2027 » prend sa majuscule. */
-.block h2.bday-title { margin-bottom: 4px; }
-.block h2.bday-title::first-letter { text-transform: uppercase; }
+.surface-block h2.bday-title { margin-bottom: 4px; }
+.surface-block h2.bday-title::first-letter { text-transform: uppercase; }
 .bday { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .bday:first-child { border-top: 0; }
 .bday-date { display: grid; justify-items: center; padding: 5px 0 4px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); line-height: 1.1; }
