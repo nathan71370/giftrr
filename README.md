@@ -10,7 +10,8 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 
 [![Docker image](https://github.com/nathan71370/giftrr/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/giftrr/actions/workflows/docker.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-black)](LICENSE)
-[![Buy me a coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-support-black?logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/AzRoDoRzA)
+
+<a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
 
 </div>
 
@@ -176,9 +177,9 @@ Contributions are welcome: open an issue to discuss it, then a pull request with
 
 ## Support
 
-Giftrr is free and will stay free. If it is useful to you, you can buy me a coffee.
+Giftrr is free and stays that way. If it is useful to you, you can buy me a coffee.
 
-<a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60" width="217" /></a>
+<a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
 ## License
 
