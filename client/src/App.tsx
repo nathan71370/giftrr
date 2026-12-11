@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
-import { CurrencyToggle, LangToggle, ThemeToggle } from './components/ThemeToggle.tsx';
-import { t } from './i18n.ts';
+import { createTheme } from 'inkrr';
+import { LangToggle, ThemeToggle } from 'inkrr/react';
+import { CurrencyToggle } from './components/CurrencyToggle.tsx';
+import { lang, langStore, t } from './i18n.ts';
 import { useRoute, type Route } from './nav.ts';
 import { Birthdays } from './screens/Birthdays.tsx';
 import { Ideas } from './screens/Ideas.tsx';
@@ -9,6 +11,8 @@ import { GiftSheet, PersonSheet, RatingPop } from './screens/Sheets.tsx';
 import { Upcoming } from './screens/Upcoming.tsx';
 import { Years } from './screens/Years.tsx';
 import { appStore, closeAll, openGift, uiStore, useApp, useUi } from './state.ts';
+
+const theme = createTheme('giftrr');
 
 const ICONS: Record<string, React.ReactNode> = {
   upcoming: <><rect x="3" y="4.5" width="15" height="12.5" rx="2.5" /><path d="M3 8.5h15M7 2.5v4M14 2.5v4" /></>,
@@ -89,7 +93,7 @@ export function App() {
         <header className="top">
           <h1>{t.titles[route.name]}</h1>
           {route.name === 'person' && <a className="pill" href="#/personnes">{t.everyone}</a>}
-          <div className="top-tools"><CurrencyToggle /><LangToggle /><ThemeToggle /></div>
+          <div className="top-tools"><CurrencyToggle /><LangToggle lang={langStore} /><ThemeToggle theme={theme} lang={lang} /></div>
         </header>
         <Screen route={route} />
       </main>

@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
-import { resolveLang, setLang, t } from './i18n.ts';
+import { resolveLang } from 'inkrr';
+import { setLang, t } from './i18n.ts';
 import { currencyLabel, formatDate, formatDayMonth, formatRating, inDays, months, names, parsePrice, priceInput, setCurrency, formatPrice as rawPrice } from './labels.ts';
 
 beforeEach(() => { setLang('fr'); setCurrency('EUR'); });

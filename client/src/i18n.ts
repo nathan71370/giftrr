@@ -1,10 +1,9 @@
-// Français ou anglais. Sans choix, on suit la langue du navigateur ; le choix est gardé sur cet appareil.
-// Tout le texte de l'interface est ici : `t` est le dictionnaire de la langue en cours.
-// Changer de langue remonte l'application entière (voir main.tsx), donc `t` se lit simplement pendant le rendu.
-import { useSyncExternalStore } from 'react';
+// French or English. With no choice, the browser language decides; the choice is kept on this device (see Inkrr).
+// All interface text lives here: `t` is the dictionary of the current language.
+// Changing language remounts the whole app (see main.tsx), so `t` is simply read during render.
+import { createLang } from 'inkrr';
+import { useLang as useStoredLang } from 'inkrr/react';
 import type { Lang, Occasion } from './types.ts';
-
-const KEY = 'giftrr-lang';
 
 const n = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
 
@@ -16,9 +15,6 @@ const fr = {
   down: 'Giftrr ne répond pas.',
   retry: 'Réessayer',
   everyone: 'Tout le monde',
-  toDark: 'Passer en sombre',
-  toLight: 'Passer en clair',
-  otherLang: 'Switch to English',
   currency: 'Devise',
   mask: {
     gift: 'Cadeau masqué',
@@ -212,9 +208,6 @@ const en: Dict = {
   down: 'Giftrr is not answering.',
   retry: 'Try again',
   everyone: 'Everyone',
-  toDark: 'Switch to dark',
-  toLight: 'Switch to light',
-  otherLang: 'Passer en français',
   currency: 'Currency',
   mask: {
     gift: 'Hidden gift',
@@ -401,31 +394,14 @@ const en: Dict = {
 
 const DICTS: Record<Lang, Dict> = { fr, en };
 
-/** Le choix gardé s'il est valable ; sinon le français pour un navigateur francophone, l'anglais pour tous les autres. */
-export function resolveLang(stored: string | null, browser: string | undefined): Lang {
-  if (stored === 'fr' || stored === 'en') return stored;
-  return /^fr\b/i.test(browser ?? '') ? 'fr' : 'en';
-}
+/** The language store (key `giftrr-lang`), shared with the header button. */
+export const langStore = createLang('giftrr');
 
-const stored = (): string | null => { try { return localStorage.getItem(KEY); } catch { return null; } };
-const browser = (): string | undefined => (typeof navigator === 'undefined' ? undefined : navigator.language);
-
-export let lang: Lang = resolveLang(stored(), browser());
+// Live bindings: `lang` and `t` always hold the current language. This listener is registered before
+// any component subscribes, so `t` is already up to date when the app remounts.
+export let lang: Lang = langStore.get();
 export let t: Dict = DICTS[lang];
+langStore.subscribe(() => { lang = langStore.get(); t = DICTS[lang]; });
 
-const listeners = new Set<() => void>();
-function apply(next: Lang): void {
-  lang = next;
-  t = DICTS[next];
-  if (typeof document !== 'undefined') document.documentElement.lang = next;
-  listeners.forEach((l) => l());
-}
-apply(lang);
-
-export function setLang(next: Lang): void {
-  try { localStorage.setItem(KEY, next); } catch { /* navigation privée : le choix tient jusqu'au rechargement */ }
-  apply(next);
-}
-
-const subscribe = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb); }; };
-export const useLang = (): Lang => useSyncExternalStore(subscribe, () => lang);
+export const setLang = (next: Lang): void => langStore.set(next);
+export const useLang = (): Lang => useStoredLang(langStore);
