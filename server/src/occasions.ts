@@ -1,5 +1,5 @@
 // Dates et occasions : module pur, partagé avec le client. Aucune dépendance à Node.
-import type { Gift, Lang, Occasion, Person, State } from './types.ts';
+import type { Budget, Gift, Lang, Occasion, Person, State } from './types.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -177,6 +177,17 @@ export function sumPrices(gifts: Gift[]): number {
     sum += g.price ?? 0;
   }
   return Math.round(sum * 100) / 100;
+}
+
+/** The budget set for this person and this occasion, or `null`. A "just because" gift never has one. */
+export function budgetFor(budgets: Budget[], personId: number, occasion: Occasion): number | null {
+  return budgets.find((b) => b.personId === personId && b.occasion === occasion)?.amount ?? null;
+}
+
+/** What is left of a budget (never below zero) and by how much it is overspent (never below zero). */
+export function budgetLeft(budget: number, spent: number): { left: number; over: number } {
+  const diff = Math.round((budget - spent) * 100) / 100;
+  return { left: Math.max(diff, 0), over: Math.max(-diff, 0) };
 }
 
 /** Note moyenne des cadeaux notés d'une liste, ou `null` si aucun n'est noté. */

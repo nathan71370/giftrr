@@ -1,8 +1,8 @@
 import { GiftLine, useMask } from '../components/GiftBits.tsx';
 import { t } from '../i18n.ts';
 import { formatDate, formatPrice, inDays, names } from '../labels.ts';
-import { openGift, openPerson, useApp } from '../state.ts';
-import { giftDate, isGiven, sumPrices, upcoming, type Upcoming as Card, type UpcomingRow } from '../types.ts';
+import { openBudget, openGift, openPerson, useApp } from '../state.ts';
+import { budgetFor, budgetLeft, giftDate, isGiven, sumPrices, upcoming, type Upcoming as Card, type UpcomingRow } from '../types.ts';
 
 const Plus = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
@@ -15,6 +15,13 @@ function cardTitle(card: Card): string {
   return t.upcoming.treatFor(names(card.rows.map((r) => r.person.name)));
 }
 
+/** "€35 left", "€15 over" (in red) or "budget reached". */
+function Left({ budget, spent }: { budget: number; spent: number }) {
+  const { left, over } = budgetLeft(budget, spent);
+  if (over > 0) return <span className="budget-over">{t.budget.over(formatPrice(over))}</span>;
+  return <span>{left > 0 ? t.budget.left(formatPrice(left)) : t.budget.reached}</span>;
+}
+
 function Row({ card, row, solo }: { card: Card; row: UpcomingRow; solo: boolean }) {
   const add = () => openGift(card.kind === 'treat'
     ? { personIds: [row.person.id], status: 'bought', occasion: 'treat', date: card.date }
@@ -22,13 +29,16 @@ function Row({ card, row, solo }: { card: Card; row: UpcomingRow; solo: boolean 
   const mask = useMask();
   const hidden = mask.person(row.person.id);
   const spent = hidden ? 0 : sumPrices(row.bought.filter((g) => !mask.gift(g)));
+  const budget = useApp((s) => budgetFor(s.budgets, row.person.id, card.kind));
   return (
     <li className={solo ? 'occ-row solo' : 'occ-row'}>
       {!solo && (
         <a className="occ-who" href={`#/personne/${row.person.id}`}>
           {row.person.name}
           {/* Ce qui est dépensé pour cette personne à cette occasion ; un cadeau commun y compte en entier. */}
-          {spent > 0 && <small>{formatPrice(spent)}</small>}
+          {!hidden && budget !== null
+            ? <><small>{t.budget.of(formatPrice(spent), formatPrice(budget))}</small><small><Left budget={budget} spent={spent} /></small></>
+            : spent > 0 && <small>{formatPrice(spent)}</small>}
         </a>
       )}
       <div className="occ-gifts">
@@ -52,6 +62,7 @@ export function Upcoming() {
   const people = useApp((s) => s.people);
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
+  const budgets = useApp((s) => s.budgets);
   if (people.length === 0) {
     return (
       <div className="empty">
@@ -78,12 +89,19 @@ export function Upcoming() {
       {cards.map((card) => {
         // Le total de l'occasion : chaque cadeau une seule fois, même commun à plusieurs personnes.
         const total = sumPrices(card.rows.flatMap((r) => r.bought).filter((g) => !mask.gift(g)));
+        // The budget of the occasion is only summed up when everyone on the card has one and nothing is hidden.
+        const kind = card.kind;
+        const planned = card.rows.map((r) => (mask.person(r.person.id) ? null : budgetFor(budgets, r.person.id, kind)));
+        const budget = planned.every((b) => b !== null) ? planned.reduce<number>((sum, b) => sum + b!, 0) : null;
         return (
         <section key={card.key} className={card.days <= 30 ? 'occ occ-soon' : 'occ'}>
           <header className="occ-head">
             <h2>{cardTitle(card)}</h2>
             {card.age !== null && <span className="muted">{t.age(card.age)}</span>}
-            {total > 0 && <span className="occ-total">{t.upcoming.total(formatPrice(total))}</span>}
+            {budget !== null
+              ? <span className="occ-total">{t.budget.of(formatPrice(total), formatPrice(budget))} · <Left budget={budget} spent={total} /></span>
+              : total > 0 && <span className="occ-total">{t.upcoming.total(formatPrice(total))}</span>}
+            {kind !== 'treat' && <button type="button" className="occ-budget" onClick={() => openBudget({ occasion: kind, personIds: card.rows.map((r) => r.person.id), title: cardTitle(card) })}>{planned.some((b) => b !== null) ? t.budget.edit : t.budget.set}</button>}
             <span className="occ-when">{formatDate(card.date)} · <b>{inDays(card.days)}</b></span>
           </header>
           <ul className="occ-rows">

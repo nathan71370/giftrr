@@ -1,8 +1,8 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { Api, GiftInput, PersonInput } from './api.ts';
+import type { Api, BudgetInput, GiftInput, PersonInput } from './api.ts';
 import { lang, t } from './i18n.ts';
 import { setCurrency } from './labels.ts';
-import { tracked, type Gift, type Person } from './types.ts';
+import { tracked, type Budget, type Gift, type Person } from './types.ts';
 
 export type AppState = {
   /** le suivi des cadeaux : les personnes suivies, et leurs cadeaux. C'est ce que lisent les écrans de cadeaux. */
@@ -12,6 +12,8 @@ export type AppState = {
   everyone: Person[];
   /** tous les cadeaux, y compris ceux gardés de côté pour une personne passée en « anniversaire seulement » */
   allGifts: Gift[];
+  /** what is planned per person for a birthday or for Christmas */
+  budgets: Budget[];
   today: string;
   ai: boolean;
   /** devise des prix, partagée par tous les appareils */
@@ -23,6 +25,8 @@ export type AppState = {
   /** Crée ou modifie. Lève l'erreur du serveur : le formulaire l'affiche à côté de la saisie. */
   savePerson(input: PersonInput, id?: number): Promise<Person>;
   saveGift(input: GiftInput, id?: number): Promise<Gift>;
+  /** Sets or removes budgets. Throws the server's error: the form shows it. */
+  saveBudgets(input: BudgetInput[]): Promise<void>;
   /** Note un cadeau : l'écran change tout de suite, et revient en arrière si l'enregistrement échoue. */
   rate(id: number, rating: number | null): Promise<void>;
   removeGift(id: number): Promise<void>;
@@ -40,7 +44,7 @@ export function createAppStore(api: Api): StoreApi<AppState> {
   return createStore<AppState>((set, get) => {
     const putGift = (g: Gift) => set(scoped(get().everyone, get().allGifts.some((x) => x.id === g.id) ? get().allGifts.map((x) => (x.id === g.id ? g : x)) : [...get().allGifts, g]));
     return {
-      people: [], gifts: [], everyone: [], allGifts: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
+      people: [], gifts: [], everyone: [], allGifts: [], budgets: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
       async load() {
         try {
           const state = await api.state();
@@ -60,6 +64,9 @@ export function createAppStore(api: Api): StoreApi<AppState> {
         const g = id === undefined ? await api.addGift(input) : await api.patchGift(id, input);
         putGift(g);
         return g;
+      },
+      async saveBudgets(input) {
+        set({ budgets: (await api.setBudgets(input)).budgets });
       },
       async rate(id, rating) {
         const before = get().gifts.find((g) => g.id === id);

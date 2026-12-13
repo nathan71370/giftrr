@@ -39,7 +39,13 @@ export type Gift = {
   createdAt: number;
 };
 
-export type State = { people: Person[]; gifts: Gift[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string };
+/** The occasions that come back every year: the ones a budget can be set for. */
+export type YearlyOccasion = Exclude<Occasion, 'treat'>;
+export const YEARLY_OCCASIONS: YearlyOccasion[] = ['birthday', 'christmas'];
+/** What one plans to spend on a person for an occasion, every year. */
+export type Budget = { personId: number; occasion: YearlyOccasion; amount: number };
+
+export type State = { people: Person[]; gifts: Gift[]; budgets: Budget[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string };
 
 export const DEFAULT_CURRENCY = 'EUR';
 /** Vrai pour un code de devise que l'affichage sait écrire (« EUR », « usd » non : majuscules attendues). */

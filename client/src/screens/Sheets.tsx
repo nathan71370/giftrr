@@ -4,9 +4,9 @@ import { Pop, Sheet } from '../components/Sheet.tsx';
 import { t } from '../i18n.ts';
 import { formatPrice, months, parsePrice, priceInput } from '../labels.ts';
 import { go } from '../nav.ts';
-import { appStore, closeAll, uiStore, useApp, type GiftSeed } from '../state.ts';
+import { appStore, closeAll, uiStore, useApp, type BudgetSeed, type GiftSeed } from '../state.ts';
 import { defaultWhen, yearFor } from '../giftForm.ts';
-import { isGiven, OCCASIONS, type Gift, type Occasion } from '../types.ts';
+import { budgetFor, isGiven, OCCASIONS, type Gift, type Occasion } from '../types.ts';
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : t.errors.save);
 
@@ -201,6 +201,48 @@ export function RatingPop({ id }: { id: number }) {
       <p className="muted">{t.rating.liked}</p>
       <RatingInput value={gift.rating} onChange={(v) => void appStore.getState().rate(id, v)} />
       <div><button type="button" className="btn" onClick={close}>{t.rating.done}</button></div>
+    </Pop>
+  );
+}
+
+/** Budgets of one occasion: an amount per person of the card, the same every year. */
+export function BudgetPop({ seed }: { seed: BudgetSeed }) {
+  const people = useApp((s) => s.people).filter((p) => seed.personIds.includes(p.id));
+  const budgets = useApp((s) => s.budgets);
+  const [amounts, setAmounts] = useState<Record<number, string>>(() => Object.fromEntries(people.map((p) => {
+    const b = budgetFor(budgets, p.id, seed.occasion);
+    return [p.id, b === null ? '' : priceInput(b)];
+  })));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const close = useCallback(() => uiStore.setState({ budget: null }), []);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = people.map((p) => ({ personId: p.id, occasion: seed.occasion, amount: parsePrice(amounts[p.id] ?? '') }));
+    if (parsed.some((b) => b.amount === undefined)) { setError(t.errors.budget); return; }
+    setBusy(true); setError(null);
+    try {
+      await appStore.getState().saveBudgets(parsed.map((b) => ({ ...b, amount: b.amount ?? null })));
+      close();
+    } catch (err) {
+      setError(message(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Pop title={t.budget.title(seed.title)} onClose={close}>
+      <p className="muted">{t.budget.hint}</p>
+      <form className="form" onSubmit={save}>
+        <div className="budget-list">
+          {people.map((p, i) => (
+            <label key={p.id} className="budget-line"><span>{p.name}</span><input className="field" autoFocus={i === 0} inputMode="decimal" placeholder={formatPrice(50)} aria-label={t.budget.amountFor(p.name)} value={amounts[p.id] ?? ''} onChange={(e) => setAmounts({ ...amounts, [p.id]: e.target.value })} /></label>
+          ))}
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div><button type="submit" className="btn" disabled={busy}>{t.form.save}</button></div>
+      </form>
     </Pop>
   );
 }

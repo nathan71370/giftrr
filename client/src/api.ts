@@ -1,5 +1,5 @@
 import { lang, t } from './i18n.ts';
-import type { Gift, Idea, IdeaRequest, Person, State } from './types.ts';
+import type { Budget, Gift, Idea, IdeaRequest, Person, State } from './types.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -27,6 +27,8 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 
 export type PersonInput = Partial<Omit<Person, 'id'>>;
+/** A budget to set, or to remove with an amount of `null`. */
+export type BudgetInput = Omit<Budget, 'amount'> & { amount: number | null };
 export type GiftInput = Partial<Omit<Gift, 'id' | 'createdAt'>>;
 
 export const api = {
@@ -37,6 +39,7 @@ export const api = {
   addGift: (g: GiftInput) => call<Gift>('POST', '/api/gifts', g),
   patchGift: (id: number, g: GiftInput) => call<Gift>('PATCH', `/api/gifts/${id}`, g),
   deleteGift: (id: number) => call<{ ok: true }>('DELETE', `/api/gifts/${id}`),
+  setBudgets: (budgets: BudgetInput[]) => call<{ budgets: Budget[] }>('POST', '/api/budgets', { budgets }),
   setCurrency: (currency: string) => call<{ currency: string }>('PATCH', '/api/settings', { currency }),
   ideas: (req: IdeaRequest) => call<{ ideas: Idea[] }>('POST', '/api/ideas', req),
 };

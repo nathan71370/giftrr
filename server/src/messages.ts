@@ -33,6 +33,8 @@ const fr = {
   giftNoTracking: (name: string) => `${name} est en « anniversaire seulement » : active d’abord le suivi de ses cadeaux.`,
   daysInvalid: 'Le nombre de jours va de 0 à 366.',
   importInvalid: 'Envoie une liste de 1 à 1000 anniversaires : [{"name": "…", "birthday": "AAAA-MM-JJ" ou "--MM-JJ"}].',
+  budgetInvalid: 'Envoie une liste de budgets : une personne, « birthday » ou « christmas », et un montant (ou rien pour le retirer).',
+  budgetAmount: 'Le budget doit être un montant positif.',
   aiOff: 'L’IA n’est pas configurée : il manque la clé.',
   aiDown: 'L’IA ne répond pas, réessaie plus tard.',
 };
@@ -69,6 +71,8 @@ const en: Messages = {
   giftNoTracking: (name) => `${name} is “birthday only”: turn on gift tracking for them first.`,
   daysInvalid: 'The number of days goes from 0 to 366.',
   importInvalid: 'Send a list of 1 to 1000 birthdays: [{"name": "…", "birthday": "YYYY-MM-DD" or "--MM-DD"}].',
+  budgetInvalid: 'Send a list of budgets: a person, “birthday” or “christmas”, and an amount (or nothing to remove it).',
+  budgetAmount: 'The budget must be a positive amount.',
   aiOff: 'The AI is not set up: its key is missing.',
   aiDown: 'The AI is not answering, try again later.',
 };

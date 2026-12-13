@@ -5,7 +5,7 @@ import { rig } from './apptest.ts';
 test('santé, état vide, route inconnue', async () => {
   const r = rig();
   assert.deepEqual((await r.get('/api/health')).body, { ok: true });
-  assert.deepEqual((await r.get('/api/state')).body, { people: [], gifts: [], today: '2026-12-04', ai: false, currency: 'EUR' });
+  assert.deepEqual((await r.get('/api/state')).body, { people: [], gifts: [], budgets: [], today: '2026-12-04', ai: false, currency: 'EUR' });
   assert.equal((await r.get('/api/nimporte')).status, 404);
 });
 
