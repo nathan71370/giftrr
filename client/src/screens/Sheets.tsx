@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
+import { DateField } from '@azrodorza/inkrr/react';
 import { RatingInput } from '../components/RatingInput.tsx';
 import { Pop, Sheet } from '../components/Sheet.tsx';
-import { t } from '../i18n.ts';
+import { lang, t } from '../i18n.ts';
 import { formatPrice, months, parsePrice, priceInput } from '../labels.ts';
 import { go } from '../nav.ts';
 import { appStore, closeAll, uiStore, useApp, type BudgetSeed, type GiftSeed } from '../state.ts';
@@ -119,7 +120,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
               {OCCASIONS.map((o) => <option key={o} value={o}>{t.occasion[o]}</option>)}
             </select>
           </label>
-          {occasion === 'treat' && <label><span>{t.form.date}</span><input className="field" type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>}
+          {occasion === 'treat' && <label><span>{t.form.date}</span><DateField required value={date} onChange={setDate} lang={lang} /></label>}
           {(occasion === 'birthday' || occasion === 'christmas') && <label><span>{t.form.year}</span><input className="field" type="number" required min={2000} max={2100} value={year} onChange={(e) => { setYear(e.target.value); setYearChosen(true); }} /></label>}
         </div>
         <div className="form-row">
