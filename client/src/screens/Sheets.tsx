@@ -5,7 +5,9 @@ import { t } from '../i18n.ts';
 import { formatPrice, months, parsePrice, priceInput } from '../labels.ts';
 import { go } from '../nav.ts';
 import { appStore, closeAll, uiStore, useApp, type BudgetSeed, type GiftSeed } from '../state.ts';
+import { useMask, useNames } from '../components/GiftBits.tsx';
 import { defaultWhen, yearFor } from '../giftForm.ts';
+import { alreadyGiven } from '../similar.ts';
 import { budgetFor, cleanLink, isGiven, OCCASIONS, type Gift, type Occasion } from '../types.ts';
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : t.errors.save);
@@ -13,7 +15,10 @@ const message = (e: unknown) => (e instanceof Error && e.message ? e.message : t
 /** Formulaire d'un cadeau : une idée ou un achat, pour une ou plusieurs personnes. */
 export function GiftSheet({ seed }: { seed: GiftSeed }) {
   const people = useApp((s) => s.people);
+  const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
+  const mask = useMask();
+  const names = useNames();
   const g = seed.gift;
   const thisYear = Number(today.slice(0, 4));
   const firstIds = seed.personIds ?? g?.personIds ?? (people.length === 1 ? [people[0].id] : []);
@@ -61,6 +66,8 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
   };
   // The link as it will be saved, to open it straight from the form.
   const href = cleanLink(link);
+  // Gifts with a close name that these people already received; a hidden gift stays hidden.
+  const before = alreadyGiven(title, personIds, gifts, people, today, g?.id).filter((m) => !mask.gift(m.gift));
   const given = isGiven(draft, people, today);
 
   const save = async (e: React.FormEvent) => {
@@ -89,6 +96,11 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
     <Sheet title={g ? t.form.editGift : status === 'idea' ? t.form.newIdea : t.form.newGift} onClose={close}>
       <form className="form" onSubmit={save}>
         <label><span>{t.form.gift}</span><input className="field" autoFocus={!g} required maxLength={120} placeholder={t.form.giftExample} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        {before.length > 0 && (
+          <ul className="already" role="status">
+            {before.map((m) => <li key={m.gift.id}>{t.form.alreadyGiven(names(m.personIds), m.gift.title, `${t.occasion[m.gift.occasion!]} ${m.date.slice(0, 4)}`)}</li>)}
+          </ul>
+        )}
         <fieldset>
           <legend>{t.form.who} {personIds.length > 1 && <span className="muted">· {t.form.sharedGift}</span>}</legend>
           <div className="chips">

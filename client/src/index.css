@@ -83,6 +83,7 @@
 .gift-link:hover { color: var(--ink); border-color: var(--ink); }
 .gift-link svg { flex: none; }
 .gift-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.already { display: grid; gap: 4px; margin: -4px 0 0; padding: 10px 12px; list-style: none; border: 1px dashed var(--muted); border-radius: 12px; font-size: 14px; font-weight: 500; }
 .link-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 .lines { display: grid; }
 .line { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
