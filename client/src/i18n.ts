@@ -165,6 +165,8 @@ const fr = {
     none: 'Aucune idée exploitable cette fois. Relance, ou précise ta demande.',
     about: (price: string) => `environ ${price}`,
     kept: 'Gardée',
+    savedOn: (date: string) => `Proposées le ${date}, gardées ici jusqu’à ta prochaine demande`,
+    clear: 'Effacer',
     keep: 'Garder',
   },
   form: {
@@ -374,6 +376,8 @@ const en: Dict = {
     none: 'No usable idea this time. Try again, or be more specific.',
     about: (price) => `about ${price}`,
     kept: 'Kept',
+    savedOn: (date) => `Suggested on ${date}, kept here until you ask again`,
+    clear: 'Clear',
     keep: 'Keep',
   },
   form: {

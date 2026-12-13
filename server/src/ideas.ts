@@ -1,11 +1,12 @@
 // L'IA à idées : un LLM « compatible OpenAI » (Groq par défaut) ou Claude par l'API Anthropic, au choix.
 // Le serveur compose la demande à partir de l'historique, puis ne garde de la réponse que ce qui est exploitable.
 import Anthropic from '@anthropic-ai/sdk';
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
+import type { DatabaseSync } from 'node:sqlite';
 import { body, fail, readState, text, type Ctx } from './app.ts';
 import { ageAt, fold, giftDate, isGiven, listNames } from './occasions.ts';
 import { langOf, MESSAGES } from './messages.ts';
-import { DEFAULT_CURRENCY, OCCASIONS, type Idea, type IdeaRequest, type Lang, type Occasion, type State } from './types.ts';
+import { DEFAULT_CURRENCY, OCCASIONS, type Idea, type IdeaRequest, type Lang, type Occasion, type SavedIdeas, type State } from './types.ts';
 
 export interface IdeaMaker {
   /** Renvoie la réponse du modèle, déjà décodée du JSON si possible. Lève en cas de panne. */
@@ -173,7 +174,37 @@ export function providerOf(apiKey: string, asked?: string): LlmProvider {
   return apiKey.startsWith('sk-ant-') ? 'anthropic' : 'openai';
 }
 
+const NOTHING_SAVED: SavedIdeas = { ideas: [], occasion: null, budget: null, hint: null, at: null };
+
+/** The last ideas suggested for this person, as they were shown. */
+export function savedIdeas(db: DatabaseSync, personId: number): SavedIdeas {
+  const row = db.prepare('SELECT occasion, budget, hint, ideas, created_at AS at FROM suggestions WHERE person_id = ?').get(personId) as { occasion: Occasion | null; budget: number | null; hint: string | null; ideas: string; at: number } | undefined;
+  if (!row) return NOTHING_SAVED;
+  try {
+    return { ...row, ideas: cleanIdeas(JSON.parse(row.ideas), []) };
+  } catch {
+    return NOTHING_SAVED;
+  }
+}
+
 export function registerIdeas(app: Hono, ctx: Ctx): void {
+  /** The person of the address, or the 404 to answer. */
+  const personOf = (c: Context) => {
+    const id = Number(c.req.param('personId'));
+    return Number.isInteger(id) && ctx.db.prepare('SELECT 1 FROM people WHERE id = ?').get(id) ? id : null;
+  };
+  // What the AI suggested last time for this person: the page shows it again without asking the AI.
+  app.get('/api/ideas/:personId', (c) => {
+    const id = personOf(c);
+    return id === null ? fail(c, 404, 'introuvable', MESSAGES[langOf(c)].personGone) : c.json(savedIdeas(ctx.db, id));
+  });
+  app.delete('/api/ideas/:personId', (c) => {
+    const id = personOf(c);
+    if (id === null) return fail(c, 404, 'introuvable', MESSAGES[langOf(c)].personGone);
+    ctx.db.prepare('DELETE FROM suggestions WHERE person_id = ?').run(id);
+    return c.json({ ok: true });
+  });
+
   app.post('/api/ideas', async (c) => {
     const b = await body(c);
     const lang = langOf(c);
@@ -197,6 +228,12 @@ export function registerIdeas(app: Hono, ctx: Ctx): void {
       return fail(c, 502, 'ia_en_panne', m.aiDown);
     }
     const known = state.gifts.filter((g) => g.personIds.includes(person.id)).map((g) => g.title);
-    return c.json({ ideas: cleanIdeas(raw, known) });
+    const ideas = cleanIdeas(raw, known);
+    // Kept for the next visit; an answer with nothing usable leaves the previous ideas in place.
+    if (ideas.length > 0) {
+      ctx.db.prepare('INSERT INTO suggestions (person_id, occasion, budget, hint, ideas, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET occasion = excluded.occasion, budget = excluded.budget, hint = excluded.hint, ideas = excluded.ideas, created_at = excluded.created_at')
+        .run(person.id, req.occasion ?? null, req.budget ?? null, req.hint ?? null, JSON.stringify(ideas), ctx.now());
+    }
+    return c.json({ ideas });
   });
 }

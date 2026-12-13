@@ -108,6 +108,7 @@
 .profile-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
 
 .ideas-form { display: grid; gap: 12px; padding: 20px; border-radius: 16px; background: var(--surface); }
+.ideas-saved { margin: 0; }
 .idea-list { display: grid; gap: 10px; }
 .idea { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; padding: 16px 18px; border-radius: 14px; background: var(--surface); animation: rise 0.3s ease-out backwards; }
 .idea h3 { font: 700 17px/1.2 var(--display); }

@@ -82,4 +82,6 @@ export function cleanLink(v: unknown): string | null | undefined {
 }
 
 export type Idea = { title: string; why: string; price: number | null };
+/** The last ideas suggested for a person, with what was asked; `at` is when (ms), `null` when nothing is kept. */
+export type SavedIdeas = { ideas: Idea[]; occasion: Occasion | null; budget: number | null; hint: string | null; at: number | null };
 export type IdeaRequest = { personId: number; occasion?: Occasion; budget?: number; hint?: string };

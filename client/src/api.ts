@@ -1,5 +1,5 @@
 import { lang, t } from './i18n.ts';
-import type { Budget, Gift, Idea, IdeaRequest, Person, State } from './types.ts';
+import type { Budget, Gift, Idea, IdeaRequest, Person, SavedIdeas, State } from './types.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -42,5 +42,7 @@ export const api = {
   setBudgets: (budgets: BudgetInput[]) => call<{ budgets: Budget[] }>('POST', '/api/budgets', { budgets }),
   setCurrency: (currency: string) => call<{ currency: string }>('PATCH', '/api/settings', { currency }),
   ideas: (req: IdeaRequest) => call<{ ideas: Idea[] }>('POST', '/api/ideas', req),
+  savedIdeas: (personId: number) => call<SavedIdeas>('GET', `/api/ideas/${personId}`),
+  clearIdeas: (personId: number) => call<{ ok: true }>('DELETE', `/api/ideas/${personId}`),
 };
 export type Api = typeof api;

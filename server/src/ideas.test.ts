@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rig } from './apptest.ts';
+import { rig, T0 } from './apptest.ts';
 import { buildPrompt, cleanIdeas, createAnthropicIdeaMaker, createLlmIdeaMaker, providerOf } from './ideas.ts';
 import type { Gift, Person } from './types.ts';
 
@@ -133,4 +133,39 @@ test('createAnthropicIdeaMaker : API Messages, clé transmise, format JSON impos
   await assert.rejects(() => refus.suggest({ system: 's', user: 'u' }), /declined/);
   const ko = createAnthropicIdeaMaker({ apiKey: 'k', model: 'm', fetch: answer({}, 400) });
   await assert.rejects(() => ko.suggest({ system: 's', user: 'u' }), /400/);
+});
+
+test('the ideas suggested are kept per person: read again, replaced by the next ones, cleared, gone with the person', async () => {
+  let answer: unknown = { ideas: [{ title: 'Gourde isotherme', why: 'Pour ses randonnées', price: 30 }, { title: 'Plaid', why: '', price: 45 }] };
+  const r = rig({ ideas: { suggest: async () => answer } });
+  await r.post('/api/people', { name: 'Camille' });
+  await r.post('/api/people', { name: 'Marc' });
+  const nothing = { ideas: [], occasion: null, budget: null, hint: null, at: null };
+  assert.deepEqual((await r.get('/api/ideas/1')).body, nothing);
+  assert.equal((await r.get('/api/ideas/9')).status, 404);
+  assert.equal((await r.get('/api/ideas/abc')).status, 404);
+
+  await r.post('/api/ideas', { personId: 1, occasion: 'christmas', budget: 50, hint: ' pour la maison ' });
+  const saved = { ideas: [{ title: 'Gourde isotherme', why: 'Pour ses randonnées', price: 30 }, { title: 'Plaid', why: '', price: 45 }], occasion: 'christmas', budget: 50, hint: 'pour la maison', at: T0 };
+  assert.deepEqual((await r.get('/api/ideas/1')).body, saved);
+  assert.deepEqual((await r.get('/api/ideas/2')).body, nothing);
+
+  // An answer with nothing usable, or a failure, leaves them in place.
+  answer = 'du texte';
+  assert.deepEqual((await r.post('/api/ideas', { personId: 1 })).body, { ideas: [] });
+  assert.deepEqual((await r.get('/api/ideas/1')).body, saved);
+
+  // The next ideas replace them, with what was asked that time.
+  r.advance(1000);
+  answer = { ideas: [{ title: 'Jumelles', why: 'x', price: 80 }] };
+  await r.post('/api/ideas', { personId: 1 });
+  assert.deepEqual((await r.get('/api/ideas/1')).body, { ideas: [{ title: 'Jumelles', why: 'x', price: 80 }], occasion: null, budget: null, hint: null, at: T0 + 1000 });
+
+  assert.equal((await r.del('/api/ideas/9')).status, 404);
+  assert.equal((await r.del('/api/ideas/1')).status, 200);
+  assert.deepEqual((await r.get('/api/ideas/1')).body, nothing);
+
+  await r.post('/api/ideas', { personId: 2 });
+  await r.del('/api/people/2');
+  assert.equal((r.db.prepare('SELECT COUNT(*) AS n FROM suggestions').get() as { n: number }).n, 0);
 });

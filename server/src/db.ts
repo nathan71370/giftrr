@@ -48,6 +48,15 @@ export function openDb(path: string): DatabaseSync {
       amount REAL NOT NULL,
       PRIMARY KEY (person_id, occasion)
     );
+    -- The last ideas the AI suggested for a person, kept so they are still there on the next visit.
+    CREATE TABLE IF NOT EXISTS suggestions (
+      person_id INTEGER PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,
+      occasion TEXT,
+      budget REAL,
+      hint TEXT,
+      ideas TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
     -- Réglages partagés par tous les appareils (la devise).
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);

@@ -30,7 +30,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Year by year**: the total spent and every gift, grouped by occasion, with filters by person and by occasion.
 - **Totals everywhere**: what each upcoming occasion costs, per person too, and on a person's page a total and an average score per year or per occasion.
 - **Budgets**: set an amount per person for Christmas or for a birthday, and see what is already spent and what is left, person by person.
-- **AI ideas** (optional): a small model suggests gifts from the person's tastes and from what they liked before, and never suggests something already on the list.
+- **AI ideas** (optional): a small model suggests gifts from the person's tastes and from what they liked before, and never suggests something already on the list. The last suggestions stay on the page for each person, so you find them again without asking twice.
 - **MCP server** (optional): your AI assistant can read people, birthdays and gifts, and note ideas.
 - **Hidden mode**: hide one person's gifts and prices on every screen, for when they look at the app with you.
 - **English and French**: the interface follows your browser's language, and a button switches between the two.
