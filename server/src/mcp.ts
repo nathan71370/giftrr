@@ -41,7 +41,7 @@ export function createMcpServer(ctx: Ctx): McpServer {
     return p;
   };
 
-  /** Un cadeau tel que l'assistant le lit. Masqué : ni titre, ni prix, ni lieu, ni remarque, ni note. */
+  /** Un cadeau tel que l'assistant le lit. Masqué : ni titre, ni prix, ni lieu, ni lien, ni remarque, ni note. */
   const giftOut = (g: Gift, people: Person[], today: string, masked: boolean) => {
     const base = {
       id: g.id,
@@ -49,7 +49,7 @@ export function createMcpServer(ctx: Ctx): McpServer {
       status: g.status === 'idea' ? 'idea' : isGiven(g, people, today) ? 'given' : 'planned',
       occasion: g.occasion, year: g.year, date: giftDate(g, people),
     };
-    return masked ? { ...base, hidden: true } : { ...base, title: g.title, price: g.price, place: g.place, note: g.note, rating: g.rating };
+    return masked ? { ...base, hidden: true } : { ...base, title: g.title, price: g.price, place: g.place, link: g.link, note: g.note, rating: g.rating };
   };
 
   server.registerTool('list_people', {
@@ -74,7 +74,7 @@ export function createMcpServer(ctx: Ctx): McpServer {
 
   server.registerTool('list_gifts', {
     title: 'List gifts',
-    description: 'Gifts and ideas, past and upcoming. status is "idea", "planned" (bought, not given yet) or "given"; occasion is "birthday", "christmas", "treat" (just because) or null for an idea with no occasion; rating is the score out of 10 given after the gift. Prices are in the returned currency. Filter with `person` and/or `year` (the year of the occasion: ideas with no occasion have none and are left out when a year is given). Gifts of a person in hidden mode come back without title, price, place, note or rating ("hidden": true) unless include_hidden is true: only ask for them when the owner wants to see them.',
+    description: 'Gifts and ideas, past and upcoming. status is "idea", "planned" (bought, not given yet) or "given"; occasion is "birthday", "christmas", "treat" (just because) or null for an idea with no occasion; rating is the score out of 10 given after the gift. Prices are in the returned currency. Filter with `person` and/or `year` (the year of the occasion: ideas with no occasion have none and are left out when a year is given). Gifts of a person in hidden mode come back without title, price, place, link, note or rating ("hidden": true) unless include_hidden is true: only ask for them when the owner wants to see them.',
     inputSchema: {
       person: person.optional(),
       year: z.number().int().optional().describe('Year of the occasion, for example 2026'),
@@ -100,12 +100,15 @@ export function createMcpServer(ctx: Ctx): McpServer {
       title: z.string().describe('The gift, in a few words (120 characters at most)'),
       note: z.string().optional().describe('Why it is a good idea, a size, a colour…'),
       price: z.number().min(0).optional().describe('Estimated price, in the currency of list_gifts'),
-      place: z.string().optional().describe('Where to buy it: a shop or a link (URL)'),
+      place: z.string().optional().describe('Where to buy it: the name of a shop'),
+      link: z.string().optional().describe('Address of the product page (http or https URL)'),
     },
-  }, ({ person: who, title, note, price, place }) => run(() => {
+  }, ({ person: who, title, note, price, place, link }) => run(() => {
     const state = readState(ctx);
     const p = find(state.people, who);
-    const d = draftGift({ title, personIds: [p.id], status: 'idea', note: note ?? null, price: price ?? null, place: place ?? null }, undefined, state.people, state.today, m);
+    // An address given as the place is the link.
+    const placeIsLink = !link && !!place && /^https?:\/\/\S+$/i.test(place.trim());
+    const d = draftGift({ title, personIds: [p.id], status: 'idea', note: note ?? null, price: price ?? null, place: placeIsLink ? null : place ?? null, link: placeIsLink ? place : link ?? null }, undefined, state.people, state.today, m);
     if (typeof d === 'string') throw new ToolError(d);
     const saved = oneGift(ctx.db, writeGift(ctx.db, d, ctx.now()))!;
     return { ...giftOut(saved, state.people, state.today, false), currency: currencyOf(ctx) };

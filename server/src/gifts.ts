@@ -4,9 +4,9 @@ import { body, fail, text, type Ctx } from './app.ts';
 import { MESSAGES, messagesFor, type Messages } from './messages.ts';
 import { isGiven, validDate } from './occasions.ts';
 import { allPeople } from './people.ts';
-import { OCCASIONS, type Gift, type Occasion, type Person } from './types.ts';
+import { cleanLink, OCCASIONS, type Gift, type Occasion, type Person } from './types.ts';
 
-const COLS = 'id, title, status, occasion, year, date, price, place, note, rating, created_at AS createdAt';
+const COLS = 'id, title, status, occasion, year, date, price, place, link, note, rating, created_at AS createdAt';
 type Row = Omit<Gift, 'personIds'>;
 
 export function allGifts(db: DatabaseSync): Gift[] {
@@ -62,10 +62,14 @@ export function draftGift(b: Record<string, unknown>, before: Draft | undefined,
   const price = has('price') ? b.price : before?.price ?? null;
   if (price !== null && (typeof price !== 'number' || !Number.isFinite(price) || price < 0 || price > 1_000_000)) return m.price;
 
+  const link = has('link') ? cleanLink(b.link) : before?.link ?? null;
+  if (link === undefined) return m.giftLink;
+
   const out: Draft = {
     title, personIds, status, occasion, year: year as number | null, date: date as string | null,
     price: price === null ? null : Math.round((price as number) * 100) / 100,
     place: has('place') ? text(b.place, 300) : before?.place ?? null,
+    link,
     note: has('note') ? text(b.note, 2000) : before?.note ?? null,
     rating: null,
   };
@@ -88,9 +92,9 @@ export function writeGift(db: DatabaseSync, d: Draft, now: number, id?: number):
   try {
     let giftId = id;
     if (giftId === undefined) {
-      giftId = Number(db.prepare('INSERT INTO gifts (title, status, occasion, year, date, price, place, note, rating, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.note, d.rating, now).lastInsertRowid);
+      giftId = Number(db.prepare('INSERT INTO gifts (title, status, occasion, year, date, price, place, link, note, rating, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.link, d.note, d.rating, now).lastInsertRowid);
     } else {
-      db.prepare('UPDATE gifts SET title = ?, status = ?, occasion = ?, year = ?, date = ?, price = ?, place = ?, note = ?, rating = ? WHERE id = ?').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.note, d.rating, giftId);
+      db.prepare('UPDATE gifts SET title = ?, status = ?, occasion = ?, year = ?, date = ?, price = ?, place = ?, link = ?, note = ?, rating = ? WHERE id = ?').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.link, d.note, d.rating, giftId);
       db.prepare('DELETE FROM gift_people WHERE gift_id = ?').run(giftId);
     }
     const link = db.prepare('INSERT INTO gift_people (gift_id, person_id) VALUES (?, ?)');

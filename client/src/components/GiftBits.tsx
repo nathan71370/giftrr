@@ -1,5 +1,5 @@
 import { t } from '../i18n.ts';
-import { formatDate, formatDateYear, formatPrice, formatRating, names as joinNames } from '../labels.ts';
+import { formatDate, formatDateYear, formatPrice, formatRating, linkHost, names as joinNames } from '../labels.ts';
 import { openGift, openRating, useApp, useUi } from '../state.ts';
 import { giftDate, isGiven, type Gift } from '../types.ts';
 
@@ -21,6 +21,17 @@ export function RatingBadge({ gift }: { gift: Gift }) {
   if (!isGiven(gift, people, today)) return null;
   if (gift.rating === null) return <button type="button" className="to-rate" onClick={() => openRating(gift.id)} aria-label={t.gift.rate(gift.title)}>{t.gift.toRate}</button>;
   return <button type="button" className="sticker" onClick={() => openRating(gift.id)} aria-label={t.gift.rated(gift.title, formatRating(gift.rating))}>{formatRating(gift.rating)}</button>;
+}
+
+/** Opens the product page of a gift in a new tab; with `site`, the name of the site is written next to the arrow. */
+export function LinkOut({ gift, site }: { gift: Gift; site?: boolean }) {
+  if (!gift.link) return null;
+  return (
+    <a className="gift-link" href={gift.link} target="_blank" rel="noopener noreferrer" aria-label={t.gift.openLink(gift.title)} title={gift.link}>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6.5 3.5h-3v9h9v-3M9.5 2.5h4v4M13.5 2.5 7.5 8.5" /></svg>
+      {site && <span>{linkHost(gift.link)}</span>}
+    </a>
+  );
 }
 
 /** Les prénoms des destinataires ; `except` retire celui dont on regarde déjà la page. */
@@ -62,7 +73,7 @@ export function GiftLine({ gift, forPerson, showOccasion, showYear }: { gift: Gi
         {bits.length > 0 && <small>{bits.join(' · ')}</small>}
       </button>
       <span className="line-price">{gift.price !== null ? formatPrice(gift.price) : ''}</span>
-      <span className="line-end"><RatingBadge gift={gift} /></span>
+      <span className="line-end"><LinkOut gift={gift} /><RatingBadge gift={gift} /></span>
     </li>
   );
 }

@@ -36,7 +36,7 @@ const birthdayOnly = [
 ];
 for (const p of birthdayOnly) await post('/api/people', { ...p, giftTracking: false });
 
-type G = { title: string; personIds: number[]; occasion?: string; year?: number; date?: string; price?: number; place?: string; note?: string; rating?: number; status?: string };
+type G = { title: string; personIds: number[]; occasion?: string; year?: number; date?: string; price?: number; place?: string; link?: string; note?: string; rating?: number; status?: string };
 const gifts: G[] = [
   { title: say('Sac à dos de randonnée 30 L', '30 L hiking backpack'), personIds: [camille], occasion: 'christmas', year: 2024, price: 110, place: say('Au Vieux Campeur', 'The outdoor shop'), rating: 9.5 },
   { title: say('Coffret de thés du Japon', 'Japanese tea gift box'), personIds: [camille], occasion: 'birthday', year: 2025, price: 42, rating: 8 },
@@ -56,7 +56,7 @@ const gifts: G[] = [
   { title: say('Carnet de voyage relié', 'Bound travel journal'), personIds: [camille], occasion: 'christmas', year: 2026, price: 34, place: say('Papeterie du coin', 'Local stationery shop') },
   { title: say('Circuit de voitures', 'Toy car track'), personIds: [tom], occasion: 'christmas', year: 2026, price: 59 },
   { title: say('Abonnement à une revue de jazz', 'Jazz magazine subscription'), personIds: [marc], status: 'idea', price: 60 },
-  { title: say('Théière en fonte', 'Cast-iron teapot'), personIds: [camille], status: 'idea', price: 65, note: say('Vue chez sa copine, elle a adoré.', 'Saw it at her friend’s, she loved it.') },
+  { title: say('Théière en fonte', 'Cast-iron teapot'), personIds: [camille], status: 'idea', price: 65, link: 'https://shop.example/cast-iron-teapot', note: say('Vue chez sa copine, elle a adoré.', 'Saw it at her friend’s, she loved it.') },
   { title: say('Chaussures de marche', 'Walking boots'), personIds: [camille], status: 'idea', occasion: 'birthday', year: 2027, price: 150 },
   { title: say('Appareil photo instantané', 'Instant camera'), personIds: [lea], status: 'idea', price: 90 },
 ];

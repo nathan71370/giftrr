@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import { resolveLang } from '@azrodorza/inkrr';
 import { setLang, t } from './i18n.ts';
-import { currencyLabel, formatDate, formatDayMonth, formatRating, inDays, months, names, parsePrice, priceInput, setCurrency, formatPrice as rawPrice } from './labels.ts';
+import { currencyLabel, formatDate, formatDayMonth, formatRating, inDays, linkHost, months, names, parsePrice, priceInput, setCurrency, formatPrice as rawPrice } from './labels.ts';
 
 beforeEach(() => { setLang('fr'); setCurrency('EUR'); });
 // L'affichage met des espaces insécables entre le nombre et la devise : on les ramène à des espaces simples.
@@ -81,4 +81,10 @@ test('devise : symbole, décimales et saisie suivent la devise choisie', () => {
   expect(currencyLabel('CHF')).toBe('CHF');
   setCurrency('nope');
   expect(formatPrice(45)).toBe('€45');
+});
+
+test('linkHost: the name of the site, without www', () => {
+  expect(linkHost('https://www.shop.example/teapot?x=1')).toBe('shop.example');
+  expect(linkHost('http://shop.example')).toBe('shop.example');
+  expect(linkHost('not a link')).toBe('not a link');
 });

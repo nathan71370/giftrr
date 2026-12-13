@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GiftLine, useMask } from '../components/GiftBits.tsx';
+import { GiftLine, LinkOut, useMask } from '../components/GiftBits.tsx';
 import { buyWhen, defaultWhen } from '../giftForm.ts';
 import { t } from '../i18n.ts';
 import { formatDate, formatDayMonth, formatPrice, formatRating, inDays } from '../labels.ts';
@@ -154,11 +154,12 @@ export function PersonPage({ id }: { id: number }) {
         {ideas.length === 0 ? <p className="muted">{t.people.noIdeas}</p> : (
           <ul className="lines">
             {ideas.map((g) => (
-              <li key={g.id} className="line" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto auto' }}>
+              <li key={g.id} className="line" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto auto auto' }}>
                 <button type="button" className="line-main" onClick={() => openGift({ gift: g })}>
                   <b>{g.title}</b>
                   {(g.note || g.place || g.personIds.length > 1) && <small>{[g.personIds.length > 1 ? t.people.sharedIdea : '', g.place, g.note].filter(Boolean).join(' · ')}</small>}
                 </button>
+                <span><LinkOut gift={g} site /></span>
                 <span className="line-price" style={{ display: 'inline' }}>{g.price !== null ? formatPrice(g.price) : ''}</span>
                 <button type="button" className="btn btn-quiet btn-sm" onClick={() => buy(g)}>{t.people.bought}</button>
               </li>

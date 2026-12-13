@@ -19,7 +19,7 @@ test('une idée tient en un titre et une personne', async () => {
   const r = await family();
   const res = await r.post('/api/gifts', { title: ' Théière en fonte ', personIds: [1] });
   assert.equal(res.status, 200);
-  assert.deepEqual({ ...res.body, createdAt: 0 }, { id: 1, personIds: [1], title: 'Théière en fonte', status: 'idea', occasion: null, year: null, date: null, price: null, place: null, note: null, rating: null, createdAt: 0 });
+  assert.deepEqual({ ...res.body, createdAt: 0 }, { id: 1, personIds: [1], title: 'Théière en fonte', status: 'idea', occasion: null, year: null, date: null, price: null, place: null, link: null, note: null, rating: null, createdAt: 0 });
 });
 
 test('règles de saisie', async () => {
@@ -81,4 +81,43 @@ test('une idée devient un achat ; modifier et supprimer', async () => {
   assert.equal((await r.del('/api/gifts/1')).status, 200);
   assert.equal((await r.del('/api/gifts/1')).status, 404);
   assert.deepEqual((await r.get('/api/state')).body.gifts, []);
+});
+
+test('link: a web address, tidied; kept when another field changes, removed with null', async () => {
+  const r = await family();
+  const res = await r.post('/api/gifts', { title: 'Théière', personIds: [1], link: '  www.boutique.example/theiere?ref=1 ' });
+  assert.equal(res.body.link, 'https://www.boutique.example/theiere?ref=1');
+  assert.equal((await r.patch('/api/gifts/1', { price: 45 })).body.link, 'https://www.boutique.example/theiere?ref=1');
+  assert.equal((await r.patch('/api/gifts/1', { link: 'http://autre.example/x' })).body.link, 'http://autre.example/x');
+  for (const bad of ['javascript:alert(1)', 'ftp://fichiers.example/x', 'pas une adresse', 'magasin', 12]) {
+    const refused = await r.patch('/api/gifts/1', { link: bad });
+    assert.equal(refused.status, 400, String(bad));
+    assert.match(refused.body.message, /adresse web/);
+  }
+  assert.equal((await r.get('/api/state')).body.gifts[0].link, 'http://autre.example/x');
+  assert.equal((await r.patch('/api/gifts/1', { link: null })).body.link, null);
+  assert.equal((await r.patch('/api/gifts/1', { link: '' })).body.link, null);
+});
+
+test('a database from before the link gets the column, and an address noted as the place becomes the link', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { openDb } = await import('./db.ts');
+  const { allGifts } = await import('./gifts.ts');
+  const path = join(mkdtempSync(join(tmpdir(), 'giftrr-')), 'giftrr.db');
+  const old = new DatabaseSync(path);
+  old.exec(`CREATE TABLE gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, status TEXT NOT NULL, occasion TEXT, year INTEGER, date TEXT, price REAL, place TEXT, note TEXT, rating REAL, created_at INTEGER NOT NULL);
+    INSERT INTO gifts (title, status, place, created_at) VALUES ('Sac', 'idea', 'https://boutique.example/sac', 0), ('Livre', 'idea', 'Librairie du coin', 0), ('Thé', 'idea', NULL, 0), ('Jeu', 'idea', 'https://jeux.example ou en magasin', 0);`);
+  old.close();
+  let db = openDb(path);
+  const read = () => allGifts(db).map((g) => [g.title, g.place, g.link]);
+  const expected = [['Sac', null, 'https://boutique.example/sac'], ['Livre', 'Librairie du coin', null], ['Thé', null, null], ['Jeu', 'https://jeux.example ou en magasin', null]];
+  assert.deepEqual(read(), expected);
+  db.close();
+  // Opening it again changes nothing.
+  db = openDb(path);
+  assert.deepEqual(read(), expected);
+  db.close();
 });

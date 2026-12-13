@@ -23,6 +23,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Birthdays**: every birthday you want to remember, nearest first, with the days left and the age they turn. People can be "birthday only": you wish them a happy birthday but buy them nothing, so they stay out of the gift screens.
 - **Three occasions**: birthdays and Christmas come back every year on a fixed date; a "just because" gift carries its own date.
 - **Idea or bought**: each person has an idea box; one click on "Bought" files the idea under their next occasion.
+- **Product link**: paste the address of the product page on an idea or a gift, and open it again in one click on the day you buy.
 - **A score out of 10** once the gift has been given, to remember what went down well.
 - **Shared gifts**: a gift can be for several people; it shows up for each of them and its price is counted once.
 - **Year by year**: the total spent and every gift, grouped by occasion, with filters by person and by occasion.

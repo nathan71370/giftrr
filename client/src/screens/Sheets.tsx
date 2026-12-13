@@ -6,7 +6,7 @@ import { formatPrice, months, parsePrice, priceInput } from '../labels.ts';
 import { go } from '../nav.ts';
 import { appStore, closeAll, uiStore, useApp, type BudgetSeed, type GiftSeed } from '../state.ts';
 import { defaultWhen, yearFor } from '../giftForm.ts';
-import { budgetFor, isGiven, OCCASIONS, type Gift, type Occasion } from '../types.ts';
+import { budgetFor, cleanLink, isGiven, OCCASIONS, type Gift, type Occasion } from '../types.ts';
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : t.errors.save);
 
@@ -33,6 +33,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
   const [date, setDate] = useState(seed.date ?? g?.date ?? today);
   const [price, setPrice] = useState(g?.price !== null && g?.price !== undefined ? priceInput(g.price) : '');
   const [place, setPlace] = useState(g?.place ?? '');
+  const [link, setLink] = useState(g?.link ?? '');
   const [note, setNote] = useState(g?.note ?? '');
   const [rating, setRating] = useState<number | null>(g?.rating ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -56,8 +57,10 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
   const draft: Gift = {
     id: g?.id ?? 0, createdAt: 0, personIds, title, status, occasion: occasion || null,
     year: occasion === 'treat' ? Number(date.slice(0, 4)) : occasion ? Number(year) : null,
-    date: occasion === 'treat' ? date : null, price: null, place: null, note: null, rating,
+    date: occasion === 'treat' ? date : null, price: null, place: null, link: null, note: null, rating,
   };
+  // The link as it will be saved, to open it straight from the form.
+  const href = cleanLink(link);
   const given = isGiven(draft, people, today);
 
   const save = async (e: React.FormEvent) => {
@@ -68,7 +71,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
     try {
       await appStore.getState().saveGift({
         title, personIds, status, occasion: draft.occasion, year: draft.year, date: draft.date,
-        price: p, place: place || null, note: note || null, ...(given ? { rating } : {}),
+        price: p, place: place || null, link: link.trim() || null, note: note || null, ...(given ? { rating } : {}),
       }, g?.id);
       close();
     } catch (err) {
@@ -110,6 +113,10 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
         <div className="form-row">
           <label><span>{t.form.price}</span><input className="field" inputMode="decimal" placeholder={formatPrice(45)} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
           <label><span>{t.form.where}</span><input className="field" maxLength={300} placeholder={t.form.whereExample} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
+        </div>
+        <div className="link-field">
+          <label><span>{t.form.link}</span><input className="field" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={2000} placeholder={t.form.linkExample} value={link} onChange={(e) => setLink(e.target.value)} /></label>
+          {href && <a className="btn btn-quiet" href={href} target="_blank" rel="noopener noreferrer">{t.form.openLink}</a>}
         </div>
         <label><span>{t.form.note}</span><textarea className="textarea" maxLength={2000} style={{ minHeight: 72 }} value={note} onChange={(e) => setNote(e.target.value)} /></label>
         {given && <fieldset><legend>{t.rating.liked}</legend><RatingInput value={rating} onChange={setRating} /></fieldset>}

@@ -76,8 +76,8 @@ test('MCP, lecture : personnes, prochains anniversaires, cadeaux filtrés', asyn
   const marc = (await call(r, 'list_gifts', { person: 'marc' })).data;
   assert.equal(marc.currency, 'EUR');
   assert.deepEqual(marc.gifts, [
-    { id: 3, people: ['Marc'], status: 'planned', occasion: 'christmas', year: 2026, date: '2026-12-25', title: 'Vinyle', price: 31, place: 'Disquaire', note: null, rating: null },
-    { id: 4, people: ['Marc'], status: 'idea', occasion: null, year: null, date: null, title: 'Gants', price: null, place: null, note: 'taille L', rating: null },
+    { id: 3, people: ['Marc'], status: 'planned', occasion: 'christmas', year: 2026, date: '2026-12-25', title: 'Vinyle', price: 31, place: 'Disquaire', link: null, note: null, rating: null },
+    { id: 4, people: ['Marc'], status: 'idea', occasion: null, year: null, date: null, title: 'Gants', price: null, place: null, link: null, note: 'taille L', rating: null },
   ]);
   assert.deepEqual((await call(r, 'list_gifts', { year: 2025 })).data.gifts.map((g: any) => [g.id, g.status]), [[1, 'given']]);
   const unknown = await call(r, 'list_gifts', { person: 'Personne' });
@@ -100,9 +100,9 @@ test('MCP, écriture : add_idea passe par les règles des cadeaux', async () => 
   const r = await family();
   const idea = await call(r, 'add_idea', { person: 'MARC', title: ' Abonnement jazz ', price: 59.999, note: 'il en parle souvent', place: 'https://example.com/jazz' });
   assert.equal(idea.isError, false);
-  assert.deepEqual(idea.data, { id: 5, people: ['Marc'], status: 'idea', occasion: null, year: null, date: null, title: 'Abonnement jazz', price: 60, place: 'https://example.com/jazz', note: 'il en parle souvent', rating: null, currency: 'EUR' });
+  assert.deepEqual(idea.data, { id: 5, people: ['Marc'], status: 'idea', occasion: null, year: null, date: null, title: 'Abonnement jazz', price: 60, place: null, link: 'https://example.com/jazz', note: 'il en parle souvent', rating: null, currency: 'EUR' });
   const state = (await r.get('/api/state')).body;
-  assert.deepEqual(state.gifts.at(-1), { id: 5, title: 'Abonnement jazz', status: 'idea', occasion: null, year: null, date: null, price: 60, place: 'https://example.com/jazz', note: 'il en parle souvent', rating: null, createdAt: state.gifts.at(-1).createdAt, personIds: [2] });
+  assert.deepEqual(state.gifts.at(-1), { id: 5, title: 'Abonnement jazz', status: 'idea', occasion: null, year: null, date: null, price: 60, place: null, link: 'https://example.com/jazz', note: 'il en parle souvent', rating: null, createdAt: state.gifts.at(-1).createdAt, personIds: [2] });
 
   const birthdayOnly = await call(r, 'add_idea', { person: 'Hugo', title: 'Livre' });
   assert.equal(birthdayOnly.isError, true);

@@ -28,6 +28,8 @@ export function openDb(path: string): DatabaseSync {
       date TEXT,
       price REAL,
       place TEXT,
+      -- address of the product page
+      link TEXT,
       note TEXT,
       rating REAL,
       created_at INTEGER NOT NULL
@@ -54,5 +56,11 @@ export function openDb(path: string): DatabaseSync {
   if (!cols.some((c) => c.name === 'hidden')) db.exec('ALTER TABLE people ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
   // Bases créées avant les personnes « anniversaire seulement » : tout le monde garde son suivi des cadeaux.
   if (!cols.some((c) => c.name === 'gift_tracking')) db.exec('ALTER TABLE people ADD COLUMN gift_tracking INTEGER NOT NULL DEFAULT 1');
+  // Databases created before the gift link. "Where" used to hold "a shop or a link": an address found there moves to the link.
+  const giftCols = db.prepare('PRAGMA table_info(gifts)').all() as { name: string }[];
+  if (!giftCols.some((c) => c.name === 'link')) {
+    db.exec('ALTER TABLE gifts ADD COLUMN link TEXT');
+    db.exec("UPDATE gifts SET link = place, place = NULL WHERE (place LIKE 'http://%' OR place LIKE 'https://%') AND place NOT LIKE '% %'");
+  }
   return db;
 }

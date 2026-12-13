@@ -56,6 +56,15 @@ export function parsePrice(s: string): number | null | undefined {
   return Number(cleaned);
 }
 
+/** The site of a link, as one names it: "shop.example" for "https://www.shop.example/teapot?x=1". */
+export function linkHost(link: string): string {
+  try {
+    return new URL(link).hostname.replace(/^www\./, '');
+  } catch {
+    return link;
+  }
+}
+
 /** « Papa et Maman », “Mum and Dad” */
 export const names = (list: string[]): string => listNames(list, lang);
 

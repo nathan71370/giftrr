@@ -32,8 +32,10 @@ export type Gift = {
   /** AAAA-MM-JJ, seulement pour un plaisir d'offrir */
   date: string | null;
   price: number | null;
-  /** magasin ou lien */
+  /** the shop */
   place: string | null;
+  /** address of the product page (http or https), to open it again on the day one buys */
+  link: string | null;
   note: string | null;
   rating: number | null;
   createdAt: number;
@@ -56,6 +58,26 @@ export function validCurrency(code: unknown): code is string {
     return Intl.supportedValuesOf('currency').includes(code);
   } catch {
     return false;
+  }
+}
+
+/**
+ * Reads a pasted web address: "www.shop.example/teapot" gets its https://. Returns `null` for nothing,
+ * `undefined` for something that is not an http(s) address.
+ */
+export function cleanLink(v: unknown): string | null | undefined {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== 'string') return undefined;
+  const raw = v.trim();
+  if (!raw) return null;
+  if (raw.length > 2000 || /\s/.test(raw)) return undefined;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const url = new URL(withScheme);
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !url.hostname.includes('.')) return undefined;
+    return url.href;
+  } catch {
+    return undefined;
   }
 }
 
