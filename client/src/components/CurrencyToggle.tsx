@@ -1,3 +1,4 @@
+import { Select } from '@azrodorza/inkrr/react';
 import { t } from '../i18n.ts';
 import { CURRENCIES, currencyLabel, currencySymbol } from '../labels.ts';
 import { appStore, useApp } from '../state.ts';
@@ -8,11 +9,10 @@ export function CurrencyToggle() {
   // The server's currency may not be in the offered list: show it anyway.
   const currencies = CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES];
   return (
-    <label className="currency-toggle" title={t.currency}>
+    <span className="currency-toggle" title={t.currency}>
       <span aria-hidden="true">{currencySymbol()}</span>
-      <select aria-label={t.currency} value={currency} onChange={(e) => void appStore.getState().saveCurrency(e.target.value)}>
-        {currencies.map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}
-      </select>
-    </label>
+      {/* The list's own button lies over the symbol, unseen: the symbol is the closed field. */}
+      <Select aria-label={t.currency} value={currency} onChange={(v) => void appStore.getState().saveCurrency(v)} options={currencies.map((c) => ({ value: c, label: currencyLabel(c) }))} />
+    </span>
   );
 }

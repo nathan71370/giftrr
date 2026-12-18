@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Select } from '@azrodorza/inkrr/react';
 import { api } from '../api.ts';
 import { t } from '../i18n.ts';
 import { useMask } from '../components/GiftBits.tsx';
@@ -92,14 +93,15 @@ export function Ideas({ personId }: { personId?: number }) {
       {!ai && <p className="note">{t.ideas.aiOff[0]}<code>LLM_API_KEY</code>{t.ideas.aiOff[1]}</p>}
       <form className="ideas-form form" onSubmit={ask}>
         <div className="form-row3">
-          <label className="select"><span>{t.ideas.who}</span>
-            <select value={person.id} onChange={(e) => go(`#/idees/${e.target.value}`)}>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <label><span>{t.ideas.who}</span>
+            <Select value={String(person.id)} onChange={(v) => go(`#/idees/${v}`)} options={people.map((p) => ({ value: String(p.id), label: p.name }))} />
           </label>
-          <label className="select"><span>{t.ideas.occasion}</span>
-            <select value={occasion} onChange={(e) => setOccasion(e.target.value as Occasion | '')}>
-              <option value="">{t.ideas.any}</option>
-              {OCCASIONS.map((o) => <option key={o} value={o}>{t.occasion[o]}{o === suggested ? t.ideas.next : ''}</option>)}
-            </select>
+          <label><span>{t.ideas.occasion}</span>
+            <Select
+              value={occasion}
+              onChange={(v) => setOccasion(v as Occasion | '')}
+              options={[{ value: '', label: t.ideas.any }, ...OCCASIONS.map((o) => ({ value: o, label: `${t.occasion[o]}${o === suggested ? t.ideas.next : ''}` }))]}
+            />
           </label>
           <label><span>{t.ideas.budget}</span><input className="field" inputMode="decimal" placeholder={formatPrice(50)} value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
         </div>

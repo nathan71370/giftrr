@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Select } from '@azrodorza/inkrr/react';
 import { GiftLine, useMask } from '../components/GiftBits.tsx';
 import { t } from '../i18n.ts';
 import { byText, formatPrice } from '../labels.ts';
@@ -29,14 +30,8 @@ export function Years({ year }: { year?: number }) {
         {years.map((y) => <a key={y} className="chip" href={`#/annees/${y}`} aria-pressed={y === shown}>{y}</a>)}
       </div>
       <div className="filters">
-        <span className="select"><select aria-label={t.years.person} value={person?.id ?? ''} onChange={(e) => setPersonId(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">{t.everyone}</option>
-          {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select></span>
-        <span className="select"><select aria-label={t.form.occasion} value={occasion} onChange={(e) => setOccasion(e.target.value as Occasion | '')}>
-          <option value="">{t.years.allOccasions}</option>
-          {OCCASIONS.map((o) => <option key={o} value={o}>{t.occasion[o]}</option>)}
-        </select></span>
+        <Select aria-label={t.years.person} value={person ? String(person.id) : ''} onChange={(v) => setPersonId(v ? Number(v) : null)} options={[{ value: '', label: t.everyone }, ...people.map((p) => ({ value: String(p.id), label: p.name }))]} />
+        <Select aria-label={t.form.occasion} value={occasion} onChange={(v) => setOccasion(v as Occasion | '')} options={[{ value: '', label: t.years.allOccasions }, ...OCCASIONS.map((o) => ({ value: o, label: t.occasion[o] }))]} />
         {filtered && <button type="button" className="link" onClick={() => { setPersonId(null); setOccasion(''); }}>{t.years.clear}</button>}
       </div>
       <p className="year-total"><b>{formatPrice(sumPrices(visible(bought)))}</b><span className="muted">{t.years.giftsIn(bought.length, shown)}{someMasked ? ` · ${t.mask.excluded}` : ''}</span></p>

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { DateField } from '@azrodorza/inkrr/react';
+import { DateField, Select } from '@azrodorza/inkrr/react';
 import { RatingInput } from '../components/RatingInput.tsx';
 import { Pop, Sheet } from '../components/Sheet.tsx';
 import { lang, t } from '../i18n.ts';
@@ -114,11 +114,12 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
           <button type="button" aria-pressed={status === 'bought'} onClick={() => pickStatus('bought')}>{t.form.bought}</button>
         </div>
         <div className="form-row">
-          <label className="select"><span>{t.form.occasion}</span>
-            <select value={occasion} onChange={(e) => pickOccasion(e.target.value as Occasion | '')}>
-              {status === 'idea' && <option value="">{t.form.undecided}</option>}
-              {OCCASIONS.map((o) => <option key={o} value={o}>{t.occasion[o]}</option>)}
-            </select>
+          <label><span>{t.form.occasion}</span>
+            <Select
+              value={occasion}
+              onChange={(v) => pickOccasion(v as Occasion | '')}
+              options={[...(status === 'idea' ? [{ value: '', label: t.form.undecided }] : []), ...OCCASIONS.map((o) => ({ value: o, label: t.occasion[o] }))]}
+            />
           </label>
           {occasion === 'treat' && <label><span>{t.form.date}</span><DateField required value={date} onChange={setDate} lang={lang} /></label>}
           {(occasion === 'birthday' || occasion === 'christmas') && <label><span>{t.form.year}</span><input className="field" type="number" required min={2000} max={2100} value={year} onChange={(e) => { setYear(e.target.value); setYearChosen(true); }} /></label>}
@@ -190,10 +191,7 @@ export function PersonSheet({ id }: { id: number | 'new' }) {
           <legend>{t.form.birthday}</legend>
           <div className="form-row3">
             <input className="field" type="number" min={1} max={31} placeholder={t.form.day} aria-label={t.form.dayLabel} value={day} onChange={(e) => setDay(e.target.value)} />
-            <span className="select"><select aria-label={t.form.monthLabel} value={month} onChange={(e) => setMonth(e.target.value)}>
-              <option value="">{t.form.month}</option>
-              {months().map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-            </select></span>
+            <Select aria-label={t.form.monthLabel} value={month} onChange={setMonth} options={[{ value: '', label: t.form.month }, ...months().map((m, i) => ({ value: String(i + 1), label: m }))]} />
             <input className="field" type="number" min={1900} max={2100} placeholder={t.form.birthYear} aria-label={t.form.birthYearLabel} value={year} onChange={(e) => setYear(e.target.value)} />
           </div>
         </fieldset>

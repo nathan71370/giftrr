@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Select } from '@azrodorza/inkrr/react';
 import { groupBirthdays } from '../birthdayGroups.ts';
 import { useMask } from '../components/GiftBits.tsx';
 import { t } from '../i18n.ts';
@@ -40,10 +41,7 @@ function QuickAdd() {
         <input className="field" required maxLength={60} placeholder={t.birthdays.name} aria-label={t.birthdays.name} value={name} onChange={(e) => setName(e.target.value)} />
         <div className="form-row3">
           <input className="field" type="number" min={1} max={31} placeholder={t.form.day} aria-label={t.form.dayLabel} value={day} onChange={(e) => setDay(e.target.value)} />
-          <span className="select"><select aria-label={t.form.monthLabel} value={month} onChange={(e) => setMonth(e.target.value)}>
-            <option value="">{t.form.month}</option>
-            {months().map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-          </select></span>
+          <Select aria-label={t.form.monthLabel} value={month} onChange={setMonth} options={[{ value: '', label: t.form.month }, ...months().map((m, i) => ({ value: String(i + 1), label: m }))]} />
           <input className="field" type="number" min={1900} max={2100} placeholder={t.form.birthYear} aria-label={t.form.birthYearLabel} value={year} onChange={(e) => setYear(e.target.value)} />
         </div>
         <button type="submit" className="btn" disabled={busy}>{t.birthdays.add}</button>
