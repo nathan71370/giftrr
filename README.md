@@ -22,6 +22,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Upcoming**: the occasions of the next twelve months, nearest first, showing for each person what is bought, or a clearly visible "nothing bought yet".
 - **Birthdays**: every birthday you want to remember, nearest first, with the days left and the age they turn. People can be "birthday only": you wish them a happy birthday but buy them nothing, so they stay out of the gift screens.
 - **Three occasions**: birthdays and Christmas come back every year on a fixed date; a "just because" gift carries its own date.
+- **Your own occasions**: Valentine's Day, Mother's Day, a wedding anniversary… create an occasion that comes back every year, on a fixed date or on a day such as "the last Sunday of May", for one or several people. It shows up in Upcoming just like Christmas.
 - **Idea or bought**: each person has an idea box; one click on "Bought" files the idea under their next occasion.
 - **Product link**: paste the address of the product page on an idea or a gift, and open it again in one click on the day you buy.
 - **Already given**: while you type an idea, Giftrr warns you when a gift with a close name was already given to that person, and says when.

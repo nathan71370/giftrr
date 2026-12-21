@@ -34,6 +34,12 @@ export function LinkOut({ gift, site }: { gift: Gift; site?: boolean }) {
   );
 }
 
+/** The occasion of a gift as one names it: "Christmas", or the name of an occasion of one's own. Empty with no occasion. */
+export function useOccasionName(): (g: Gift) => string {
+  const customs = useApp((s) => s.customs);
+  return (g) => customs.find((c) => c.id === g.customId)?.name ?? (g.occasion ? t.occasion[g.occasion] : '');
+}
+
 /** Les prénoms des destinataires ; `except` retire celui dont on regarde déjà la page. */
 export function useNames(): (ids: number[], except?: number) => string {
   const people = useApp((s) => s.people);
@@ -46,6 +52,7 @@ export function GiftLine({ gift, forPerson, showOccasion, showYear }: { gift: Gi
   const today = useApp((s) => s.today);
   const names = useNames();
   const mask = useMask();
+  const occasionName = useOccasionName();
   const date = giftDate(gift, people);
   if (mask.gift(gift)) {
     // Ni titre, ni prix, ni note, et rien à ouvrir : seulement la date et pour qui.
@@ -61,7 +68,8 @@ export function GiftLine({ gift, forPerson, showOccasion, showYear }: { gift: Gi
   const bits: string[] = [];
   if (forPerson === undefined) bits.push(names(gift.personIds));
   else if (gift.personIds.length > 1) bits.push(t.gift.sharedWith(names(gift.personIds, forPerson)));
-  if (showOccasion && gift.occasion) bits.push(t.occasion[gift.occasion]);
+  // An occasion of one's own is always named: the lists file it under "just because".
+  if ((showOccasion && gift.occasion) || gift.customId !== null) bits.push(occasionName(gift));
   if (gift.status === 'idea') bits.push(t.gift.idea);
   else if (date && date > today) bits.push(t.gift.notGivenYet);
   if (gift.place) bits.push(gift.place);

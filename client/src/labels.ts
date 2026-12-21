@@ -7,6 +7,11 @@ const format = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.Da
 
 /** Les douze mois, en toutes lettres. */
 export const months = (): string[] => Array.from({ length: 12 }, (_, i) => format(`2001-${String(i + 1).padStart(2, '0')}-01`, { month: 'long' }));
+/** The seven days in full, Sunday first (index 0), as the rules of an occasion count them. */
+export const weekdays = (): string[] => Array.from({ length: 7 }, (_, i) => format(`2001-01-${String(7 + i).padStart(2, '0')}`, { weekday: 'long' }));
+/** When an occasion of one's own falls: « 14 février », « dernier dimanche de mai », “last Sunday of May”. */
+export const customRule = (c: { month: number; day: number | null; week: number | null; weekday: number | null }): string =>
+  c.day !== null ? formatDayMonth(c.day, c.month) : t.custom.nth(c.week ?? 1, weekdays()[c.weekday ?? 0], months()[c.month - 1]);
 /** « 12 janv. », “12 Jan” */
 export const formatDate = (iso: string): string => format(iso, { day: 'numeric', month: 'short' });
 /** « 12 janv. 2027 », “12 Jan 2027” */

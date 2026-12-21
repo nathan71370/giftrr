@@ -38,7 +38,26 @@ export type Gift = {
   link: string | null;
   note: string | null;
   rating: number | null;
+  /** the occasion of one's own this gift is for (then `occasion` is "treat" and `date` is that occasion's day in `year`) */
+  customId: number | null;
   createdAt: number;
+};
+
+/**
+ * An occasion of one's own that comes back every year, for one or several people: Valentine's Day, a wedding
+ * anniversary (a fixed `day` of the `month`), Mother's Day (the `week`-th `weekday` of the `month`).
+ */
+export type CustomOccasion = {
+  id: number;
+  name: string;
+  month: number;
+  /** day of the month, for a fixed date; `null` for a weekday rule */
+  day: number | null;
+  /** 1 to 4 for the first to the fourth, 5 for the last one of the month; `null` for a fixed date */
+  week: number | null;
+  /** 0 for Sunday to 6 for Saturday; `null` for a fixed date */
+  weekday: number | null;
+  personIds: number[];
 };
 
 /** The occasions that come back every year: the ones a budget can be set for. */
@@ -47,7 +66,7 @@ export const YEARLY_OCCASIONS: YearlyOccasion[] = ['birthday', 'christmas'];
 /** What one plans to spend on a person for an occasion, every year. */
 export type Budget = { personId: number; occasion: YearlyOccasion; amount: number };
 
-export type State = { people: Person[]; gifts: Gift[]; budgets: Budget[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string };
+export type State = { people: Person[]; gifts: Gift[]; budgets: Budget[]; /** occasions of one's own */ customs: CustomOccasion[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string };
 
 export const DEFAULT_CURRENCY = 'EUR';
 /** Vrai pour un code de devise que l'affichage sait écrire (« EUR », « usd » non : majuscules attendues). */

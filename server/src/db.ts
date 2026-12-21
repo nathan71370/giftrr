@@ -57,6 +57,21 @@ export function openDb(path: string): DatabaseSync {
       ideas TEXT NOT NULL,
       created_at INTEGER NOT NULL
     );
+    -- An occasion of one's own that comes back every year: a fixed day of a month, or the n-th weekday of a month.
+    CREATE TABLE IF NOT EXISTS custom_occasions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      month INTEGER NOT NULL,
+      day INTEGER,
+      week INTEGER,
+      weekday INTEGER,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS custom_occasion_people (
+      custom_id INTEGER NOT NULL REFERENCES custom_occasions(id) ON DELETE CASCADE,
+      person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+      PRIMARY KEY (custom_id, person_id)
+    );
     -- Réglages partagés par tous les appareils (la devise).
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
@@ -71,5 +86,8 @@ export function openDb(path: string): DatabaseSync {
     db.exec('ALTER TABLE gifts ADD COLUMN link TEXT');
     db.exec("UPDATE gifts SET link = place, place = NULL WHERE (place LIKE 'http://%' OR place LIKE 'https://%') AND place NOT LIKE '% %'");
   }
+  // Databases created before the occasions of one's own. Such a gift is stored as a "treat" with its date, plus this link;
+  // when the occasion is deleted the gift stays, as a plain "just because" gift on that date.
+  if (!giftCols.some((c) => c.name === 'custom_id')) db.exec('ALTER TABLE gifts ADD COLUMN custom_id INTEGER REFERENCES custom_occasions(id) ON DELETE SET NULL');
   return db;
 }

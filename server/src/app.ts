@@ -3,6 +3,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import type { DatabaseSync } from 'node:sqlite';
 import { registerBirthdays } from './birthdays.ts';
 import { allBudgets, registerBudgets } from './budgets.ts';
+import { allCustoms, registerCustoms } from './customs.ts';
 import { allGifts, registerGifts } from './gifts.ts';
 import { registerIdeas, type IdeaMaker } from './ideas.ts';
 import { handleMcpRequest } from './mcp.ts';
@@ -49,7 +50,7 @@ export function currencyOf(ctx: Ctx): string {
 }
 
 export function readState(ctx: Ctx): State {
-  return { people: allPeople(ctx.db), gifts: allGifts(ctx.db), budgets: allBudgets(ctx.db), today: ctx.today(), ai: !!ctx.ideas, currency: currencyOf(ctx) };
+  return { people: allPeople(ctx.db), gifts: allGifts(ctx.db), budgets: allBudgets(ctx.db), customs: allCustoms(ctx.db), today: ctx.today(), ai: !!ctx.ideas, currency: currencyOf(ctx) };
 }
 
 /**
@@ -87,7 +88,7 @@ export function createApp(opts: AppOptions): Hono {
   app.get('/api/export', (c) => {
     const s = readState(ctx);
     c.header('Content-Disposition', `attachment; filename="giftrr-${s.today}.json"`);
-    return c.json({ exportedAt: new Date(now()).toISOString(), currency: s.currency, people: s.people, gifts: s.gifts, budgets: s.budgets });
+    return c.json({ exportedAt: new Date(now()).toISOString(), currency: s.currency, people: s.people, gifts: s.gifts, budgets: s.budgets, customs: s.customs });
   });
   // Changer de devise ne convertit rien : seuls le symbole et l'écriture des prix changent.
   app.patch('/api/settings', async (c) => {
@@ -101,6 +102,7 @@ export function createApp(opts: AppOptions): Hono {
   registerIdeas(app, ctx);
   registerBirthdays(app, ctx);
   registerBudgets(app, ctx);
+  registerCustoms(app, ctx);
   app.all('/api/*', (c) => c.json({ error: 'introuvable', message: messagesFor(c).notFound }, 404));
 
   // Le serveur MCP : les mêmes données, pour un assistant. Protégé par son jeton, contrairement au reste.

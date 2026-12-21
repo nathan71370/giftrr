@@ -1,5 +1,5 @@
 import { lang, t } from './i18n.ts';
-import type { Budget, Gift, Idea, IdeaRequest, Person, SavedIdeas, State } from './types.ts';
+import type { Budget, CustomOccasion, Gift, Idea, IdeaRequest, Person, SavedIdeas, State } from './types.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -30,6 +30,7 @@ export type PersonInput = Partial<Omit<Person, 'id'>>;
 /** A budget to set, or to remove with an amount of `null`. */
 export type BudgetInput = Omit<Budget, 'amount'> & { amount: number | null };
 export type GiftInput = Partial<Omit<Gift, 'id' | 'createdAt'>>;
+export type CustomInput = Omit<CustomOccasion, 'id'>;
 
 export const api = {
   state: () => call<State>('GET', '/api/state'),
@@ -40,6 +41,9 @@ export const api = {
   patchGift: (id: number, g: GiftInput) => call<Gift>('PATCH', `/api/gifts/${id}`, g),
   deleteGift: (id: number) => call<{ ok: true }>('DELETE', `/api/gifts/${id}`),
   setBudgets: (budgets: BudgetInput[]) => call<{ budgets: Budget[] }>('POST', '/api/budgets', { budgets }),
+  addCustom: (o: CustomInput) => call<CustomOccasion>('POST', '/api/occasions', o),
+  patchCustom: (id: number, o: CustomInput) => call<CustomOccasion>('PATCH', `/api/occasions/${id}`, o),
+  deleteCustom: (id: number) => call<{ ok: true }>('DELETE', `/api/occasions/${id}`),
   setCurrency: (currency: string) => call<{ currency: string }>('PATCH', '/api/settings', { currency }),
   ideas: (req: IdeaRequest) => call<{ ideas: Idea[] }>('POST', '/api/ideas', req),
   savedIdeas: (personId: number) => call<SavedIdeas>('GET', `/api/ideas/${personId}`),

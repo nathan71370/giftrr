@@ -7,10 +7,10 @@ import type { Gift } from './types.ts';
 
 setLang('fr');
 
-const gift: Gift = { id: 1, personIds: [1], title: 'Sac', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: 120, place: null, link: null, note: null, rating: null, createdAt: 0 };
+const gift: Gift = { id: 1, personIds: [1], title: 'Sac', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: 120, place: null, link: null, note: null, rating: null, customId: null, createdAt: 0 };
 const fakeApi = (over: Partial<Api>): Api => ({
-  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true }], gifts: [gift], budgets: [], today: '2026-12-04', ai: false, currency: 'EUR' }),
-  addPerson: vi.fn(), patchPerson: vi.fn(), deletePerson: vi.fn(), addGift: vi.fn(), patchGift: vi.fn(), deleteGift: vi.fn(), setCurrency: vi.fn(), setBudgets: vi.fn(), ideas: vi.fn(), savedIdeas: vi.fn(), clearIdeas: vi.fn(),
+  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true }], gifts: [gift], budgets: [], customs: [], today: '2026-12-04', ai: false, currency: 'EUR' }),
+  addPerson: vi.fn(), patchPerson: vi.fn(), deletePerson: vi.fn(), addGift: vi.fn(), patchGift: vi.fn(), deleteGift: vi.fn(), setCurrency: vi.fn(), setBudgets: vi.fn(), addCustom: vi.fn(), patchCustom: vi.fn(), deleteCustom: vi.fn(), ideas: vi.fn(), savedIdeas: vi.fn(), clearIdeas: vi.fn(),
   ...over,
 } as Api);
 

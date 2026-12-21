@@ -8,7 +8,7 @@ export const appStore = createAppStore(api);
 export const useApp = <T,>(pick: (s: AppState) => T): T => useStore(appStore, pick);
 
 /** Ce avec quoi s'ouvre le formulaire d'un cadeau : un cadeau existant, ou des valeurs de départ. */
-export type GiftSeed = { gift?: Gift; personIds?: number[]; status?: 'idea' | 'bought'; occasion?: Occasion | null; year?: number | null; date?: string | null };
+export type GiftSeed = { gift?: Gift; personIds?: number[]; status?: 'idea' | 'bought'; occasion?: Occasion | null; year?: number | null; date?: string | null; /** an occasion of one's own */ customId?: number | null };
 
 /** The budgets being set: one occasion, and the people of its card. */
 export type BudgetSeed = { occasion: YearlyOccasion; personIds: number[]; title: string };
@@ -21,14 +21,17 @@ type Ui = {
   rating: number | null;
   /** budgets being set */
   budget: BudgetSeed | null;
+  /** occasion of one's own being edited: its id, or 'new' */
+  custom: number | 'new' | null;
   /** personnes en mode masqué dont on a demandé à voir les cadeaux ici ; oublié au rechargement */
   revealed: number[];
 };
-export const uiStore = createStore<Ui>(() => ({ gift: null, person: null, rating: null, budget: null, revealed: [] }));
+export const uiStore = createStore<Ui>(() => ({ gift: null, person: null, rating: null, budget: null, custom: null, revealed: [] }));
 export const useUi = <T,>(pick: (s: Ui) => T): T => useStore(uiStore, pick);
 export const openGift = (seed: GiftSeed) => uiStore.setState({ gift: seed });
 export const openPerson = (id: number | 'new') => uiStore.setState({ person: id });
 export const openRating = (id: number) => uiStore.setState({ rating: id });
 export const openBudget = (seed: BudgetSeed) => uiStore.setState({ budget: seed });
 export const reveal = (id: number, shown: boolean) => uiStore.setState((s) => ({ revealed: shown ? [...new Set([...s.revealed, id])] : s.revealed.filter((x) => x !== id) }));
-export const closeAll = () => uiStore.setState({ gift: null, person: null, rating: null, budget: null });
+export const openCustom = (id: number | 'new') => uiStore.setState({ custom: id });
+export const closeAll = () => uiStore.setState({ gift: null, person: null, rating: null, budget: null, custom: null });

@@ -27,7 +27,7 @@ test('cleanIdeas : doublons et cadeaux déjà connus retirés, six au plus, prix
 
 const camille: Person = { id: 1, name: 'Camille', birthDay: 12, birthMonth: 1, birthYear: 1996, relation: 'compagne', tastes: 'thé, randonnée', hidden: false, giftTracking: true };
 const papa: Person = { id: 2, name: 'Papa', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true };
-const g = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'x', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: null, place: null, link: null, note: null, rating: null, createdAt: 0, ...o });
+const g = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'x', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: null, place: null, link: null, note: null, rating: null, customId: null, createdAt: 0, ...o });
 
 test('buildPrompt : la personne, ses goûts, son historique noté, rien des autres', () => {
   const gifts = [g({ title: 'Sac à dos', rating: 9 }), g({ id: 2, title: 'Perceuse', personIds: [2] }), g({ id: 3, title: 'Théière', status: 'idea', occasion: null, year: null }), g({ id: 4, title: 'Week-end', personIds: [1, 2], rating: 6 })];

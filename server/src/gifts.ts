@@ -1,12 +1,13 @@
 import type { Hono } from 'hono';
 import type { DatabaseSync } from 'node:sqlite';
 import { body, fail, text, type Ctx } from './app.ts';
+import { allCustoms } from './customs.ts';
 import { MESSAGES, messagesFor, type Messages } from './messages.ts';
-import { isGiven, validDate } from './occasions.ts';
+import { customDateIn, isGiven, validDate } from './occasions.ts';
 import { allPeople } from './people.ts';
-import { cleanLink, OCCASIONS, type Gift, type Occasion, type Person } from './types.ts';
+import { cleanLink, OCCASIONS, type CustomOccasion, type Gift, type Occasion, type Person } from './types.ts';
 
-const COLS = 'id, title, status, occasion, year, date, price, place, link, note, rating, created_at AS createdAt';
+const COLS = 'id, title, status, occasion, year, date, price, place, link, note, rating, custom_id AS customId, created_at AS createdAt';
 type Row = Omit<Gift, 'personIds'>;
 
 export function allGifts(db: DatabaseSync): Gift[] {
@@ -21,7 +22,7 @@ export const oneGift = (db: DatabaseSync, id: number): Gift | undefined => allGi
 type Draft = Omit<Gift, 'id' | 'createdAt'>;
 
 /** Fusionne la saisie avec l'existant et applique toutes les règles. Renvoie un message d'erreur, ou le cadeau prêt à écrire. */
-export function draftGift(b: Record<string, unknown>, before: Draft | undefined, people: Person[], today: string, m: Messages = MESSAGES.en): Draft | string {
+export function draftGift(b: Record<string, unknown>, before: Draft | undefined, people: Person[], today: string, m: Messages = MESSAGES.en, customs: CustomOccasion[] = []): Draft | string {
   const has = (k: string) => k in b;
   const title = has('title') ? text(b.title, 120) : before?.title ?? null;
   if (!title) return m.giftTitle;
@@ -38,7 +39,11 @@ export function draftGift(b: Record<string, unknown>, before: Draft | undefined,
 
   const status = has('status') ? b.status : before?.status ?? 'idea';
   if (status !== 'idea' && status !== 'bought') return m.giftStatus;
-  const rawOccasion = has('occasion') ? b.occasion : before?.occasion ?? null;
+  // An occasion of one's own: choosing another occasion without naming one leaves it.
+  const customId = (has('customId') ? b.customId ?? null : has('occasion') ? null : before?.customId ?? null) as number | null;
+  const custom = customId === null ? undefined : customs.find((x) => x.id === customId);
+  if (customId !== null && !custom) return m.giftOccasion;
+  const rawOccasion = custom ? 'treat' : has('occasion') ? b.occasion : before?.occasion ?? null;
   const occasion = rawOccasion === null || rawOccasion === '' ? null : (rawOccasion as Occasion);
   if (occasion !== null && !OCCASIONS.includes(occasion)) return m.giftOccasion;
   if (status === 'bought' && !occasion) return m.giftNeedsOccasion;
@@ -46,7 +51,15 @@ export function draftGift(b: Record<string, unknown>, before: Draft | undefined,
   let year = has('year') ? b.year : before?.year ?? null;
   let date = has('date') ? b.date : before?.date ?? null;
   if (occasion === null) { year = null; date = null; }
-  else if (occasion === 'treat') {
+  else if (custom) {
+    if (typeof year !== 'number' || !Number.isInteger(year) || year < 2000 || year > 2100) return m.giftNeedsYear;
+    // A gift that stays on the same occasion keeps the people it had; a new one is for people of the occasion.
+    const kept = before?.customId === custom.id ? before.personIds : [];
+    const outsider = who.find((p) => !custom.personIds.includes(p!.id) && !kept.includes(p!.id));
+    if (outsider) return m.customNotFor(outsider.name, custom.name);
+    // The day the occasion falls on that year; an untouched gift keeps the date it was given on.
+    date = before?.customId === custom.id && before.year === year && before.date ? before.date : customDateIn(custom, year);
+  } else if (occasion === 'treat') {
     if (!validDate(date)) return m.giftNeedsDate;
     // La date fait foi : l'année en découle.
     year = Number(date.slice(0, 4));
@@ -72,6 +85,7 @@ export function draftGift(b: Record<string, unknown>, before: Draft | undefined,
     link,
     note: has('note') ? text(b.note, 2000) : before?.note ?? null,
     rating: null,
+    customId,
   };
   const given = isGiven({ ...out, id: 0, createdAt: 0 }, people, today);
   if (has('rating') && b.rating !== null) {
@@ -92,9 +106,9 @@ export function writeGift(db: DatabaseSync, d: Draft, now: number, id?: number):
   try {
     let giftId = id;
     if (giftId === undefined) {
-      giftId = Number(db.prepare('INSERT INTO gifts (title, status, occasion, year, date, price, place, link, note, rating, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.link, d.note, d.rating, now).lastInsertRowid);
+      giftId = Number(db.prepare('INSERT INTO gifts (title, status, occasion, year, date, price, place, link, note, rating, custom_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.link, d.note, d.rating, d.customId, now).lastInsertRowid);
     } else {
-      db.prepare('UPDATE gifts SET title = ?, status = ?, occasion = ?, year = ?, date = ?, price = ?, place = ?, link = ?, note = ?, rating = ? WHERE id = ?').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.link, d.note, d.rating, giftId);
+      db.prepare('UPDATE gifts SET title = ?, status = ?, occasion = ?, year = ?, date = ?, price = ?, place = ?, link = ?, note = ?, rating = ?, custom_id = ? WHERE id = ?').run(d.title, d.status, d.occasion, d.year, d.date, d.price, d.place, d.link, d.note, d.rating, d.customId, giftId);
       db.prepare('DELETE FROM gift_people WHERE gift_id = ?').run(giftId);
     }
     const link = db.prepare('INSERT INTO gift_people (gift_id, person_id) VALUES (?, ?)');
@@ -111,7 +125,7 @@ export function registerGifts(app: Hono, { db, now, today }: Ctx): void {
   const write = (d: Draft, id?: number): number => writeGift(db, d, now(), id);
 
   app.post('/api/gifts', async (c) => {
-    const d = draftGift(await body(c), undefined, allPeople(db), today(), messagesFor(c));
+    const d = draftGift(await body(c), undefined, allPeople(db), today(), messagesFor(c), allCustoms(db));
     if (typeof d === 'string') return fail(c, 400, 'invalide', d);
     return c.json(oneGift(db, write(d)));
   });
@@ -120,7 +134,7 @@ export function registerGifts(app: Hono, { db, now, today }: Ctx): void {
     const id = Number(c.req.param('id'));
     const before = Number.isInteger(id) ? oneGift(db, id) : undefined;
     if (!before) return fail(c, 404, 'introuvable', messagesFor(c).giftGone);
-    const d = draftGift(await body(c), before, allPeople(db), today(), messagesFor(c));
+    const d = draftGift(await body(c), before, allPeople(db), today(), messagesFor(c), allCustoms(db));
     if (typeof d === 'string') return fail(c, 400, 'invalide', d);
     write(d, id);
     return c.json(oneGift(db, id));

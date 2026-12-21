@@ -8,6 +8,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { z } from 'zod';
 import { currencyOf, readState, type Ctx } from './app.ts';
 import { importBirthdays, MAX_DAYS, upcomingBirthdays } from './birthdays.ts';
+import { allCustoms } from './customs.ts';
 import { draftGift, oneGift, writeGift } from './gifts.ts';
 import { MESSAGES } from './messages.ts';
 import { birthdayText, fold, giftDate, isGiven, tracked } from './occasions.ts';
@@ -43,11 +44,14 @@ export function createMcpServer(ctx: Ctx): McpServer {
 
   /** Un cadeau tel que l'assistant le lit. Masqué : ni titre, ni prix, ni lieu, ni lien, ni remarque, ni note. */
   const giftOut = (g: Gift, people: Person[], today: string, masked: boolean) => {
+    // For an occasion of the owner's own ("Valentine's Day"), its name comes with the gift.
+    const custom = g.customId === null ? undefined : allCustoms(ctx.db).find((c) => c.id === g.customId);
     const base = {
       id: g.id,
       people: people.filter((p) => g.personIds.includes(p.id)).map((p) => p.name),
       status: g.status === 'idea' ? 'idea' : isGiven(g, people, today) ? 'given' : 'planned',
       occasion: g.occasion, year: g.year, date: giftDate(g, people),
+      ...(custom ? { occasion_name: custom.name } : {}),
     };
     return masked ? { ...base, hidden: true } : { ...base, title: g.title, price: g.price, place: g.place, link: g.link, note: g.note, rating: g.rating };
   };
@@ -74,7 +78,7 @@ export function createMcpServer(ctx: Ctx): McpServer {
 
   server.registerTool('list_gifts', {
     title: 'List gifts',
-    description: 'Gifts and ideas, past and upcoming. status is "idea", "planned" (bought, not given yet) or "given"; occasion is "birthday", "christmas", "treat" (just because) or null for an idea with no occasion; rating is the score out of 10 given after the gift. Prices are in the returned currency. Filter with `person` and/or `year` (the year of the occasion: ideas with no occasion have none and are left out when a year is given). Gifts of a person in hidden mode come back without title, price, place, link, note or rating ("hidden": true) unless include_hidden is true: only ask for them when the owner wants to see them.',
+    description: 'Gifts and ideas, past and upcoming. status is "idea", "planned" (bought, not given yet) or "given"; occasion is "birthday", "christmas", "treat" (just because) or null for an idea with no occasion; a gift for an occasion the owner created (Valentine\'s Day, a wedding anniversary) is a "treat" that also carries occasion_name; rating is the score out of 10 given after the gift. Prices are in the returned currency. Filter with `person` and/or `year` (the year of the occasion: ideas with no occasion have none and are left out when a year is given). Gifts of a person in hidden mode come back without title, price, place, link, note or rating ("hidden": true) unless include_hidden is true: only ask for them when the owner wants to see them.',
     inputSchema: {
       person: person.optional(),
       year: z.number().int().optional().describe('Year of the occasion, for example 2026'),

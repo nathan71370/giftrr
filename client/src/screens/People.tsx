@@ -118,7 +118,7 @@ export function PersonPage({ id }: { id: number }) {
   const sections = group === 'year'
     ? years.map((y) => ({ key: String(y), title: String(y), list: bought.filter((g) => g.year === y) }))
     : OCCASIONS.map((o) => ({ key: o, title: t.occasions[o], list: bought.filter((g) => g.occasion === o) })).filter((s) => s.list.length > 0);
-  const buy = (g: Gift) => openGift({ gift: g, status: 'bought', ...buyWhen(g, people, today) });
+  const buy = (g: Gift) => openGift({ gift: g, status: 'bought', ...buyWhen(g, people, today, appStore.getState().customs) });
 
   return (
     <div className="page">

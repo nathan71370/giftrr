@@ -7,7 +7,7 @@ import { useRoute, type Route } from './nav.ts';
 import { Birthdays } from './screens/Birthdays.tsx';
 import { Ideas } from './screens/Ideas.tsx';
 import { People, PersonPage } from './screens/People.tsx';
-import { BudgetPop, GiftSheet, PersonSheet, RatingPop } from './screens/Sheets.tsx';
+import { BudgetPop, CustomSheet, GiftSheet, PersonSheet, RatingPop } from './screens/Sheets.tsx';
 import { Upcoming } from './screens/Upcoming.tsx';
 import { Years } from './screens/Years.tsx';
 import { appStore, closeAll, openGift, uiStore, useApp, useUi } from './state.ts';
@@ -55,6 +55,7 @@ export function App() {
   const person = useUi((s) => s.person);
   const rating = useUi((s) => s.rating);
   const budget = useUi((s) => s.budget);
+  const custom = useUi((s) => s.custom);
 
   useEffect(() => {
     void appStore.getState().load();
@@ -62,7 +63,7 @@ export function App() {
     // sauf si un formulaire est ouvert (on ne change pas les données sous une saisie en cours).
     const refresh = () => {
       const ui = uiStore.getState();
-      if (document.visibilityState === 'visible' && !ui.gift && ui.person === null && !ui.budget) void appStore.getState().load();
+      if (document.visibilityState === 'visible' && !ui.gift && ui.person === null && !ui.budget && ui.custom === null) void appStore.getState().load();
     };
     document.addEventListener('visibilitychange', refresh);
     return () => document.removeEventListener('visibilitychange', refresh);
@@ -102,6 +103,7 @@ export function App() {
       {person !== null && <PersonSheet key={person} id={person} />}
       {rating !== null && <RatingPop id={rating} />}
       {budget && <BudgetPop seed={budget} />}
+      {custom !== null && <CustomSheet key={custom} id={custom} />}
       {error && <div className="toast" role="alert">{error}</div>}
     </div>
   );

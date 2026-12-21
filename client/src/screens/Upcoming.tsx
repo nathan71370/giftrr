@@ -1,8 +1,8 @@
 import { GiftLine, useMask } from '../components/GiftBits.tsx';
 import { t } from '../i18n.ts';
-import { formatDate, formatPrice, inDays, names } from '../labels.ts';
-import { openBudget, openGift, openPerson, useApp } from '../state.ts';
-import { budgetFor, budgetLeft, giftDate, isGiven, sumPrices, upcoming, type Upcoming as Card, type UpcomingRow } from '../types.ts';
+import { customRule, formatDate, formatDateYear, formatPrice, inDays, names } from '../labels.ts';
+import { openBudget, openCustom, openGift, openPerson, useApp } from '../state.ts';
+import { budgetFor, budgetLeft, giftDate, isGiven, nextCustom, sumPrices, upcoming, type Upcoming as Card, type UpcomingRow } from '../types.ts';
 
 const Plus = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
@@ -10,6 +10,7 @@ const Plus = () => (
 
 /** Le titre d'une carte : « Anniversaire de Camille », « Noël », « Plaisir d'offrir pour Tom et Léa ». */
 function cardTitle(card: Card): string {
+  if (card.custom) return card.custom.name;
   if (card.kind === 'birthday') return t.upcoming.birthdayOf(card.rows[0].person.name);
   if (card.kind === 'christmas') return t.occasion.christmas;
   return t.upcoming.treatFor(names(card.rows.map((r) => r.person.name)));
@@ -23,8 +24,9 @@ function Left({ budget, spent }: { budget: number; spent: number }) {
 }
 
 function Row({ card, row, solo }: { card: Card; row: UpcomingRow; solo: boolean }) {
-  const add = () => openGift(card.kind === 'treat'
-    ? { personIds: [row.person.id], status: 'bought', occasion: 'treat', date: card.date }
+  const add = () => openGift(card.custom
+    ? { personIds: [row.person.id], status: 'bought', occasion: 'treat', customId: card.custom.id, year: card.year }
+    : card.kind === 'treat' ? { personIds: [row.person.id], status: 'bought', occasion: 'treat', date: card.date }
     : { personIds: [row.person.id], status: 'bought', occasion: card.kind, year: card.year });
   const mask = useMask();
   const hidden = mask.person(row.person.id);
@@ -63,6 +65,7 @@ export function Upcoming() {
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
   const budgets = useApp((s) => s.budgets);
+  const customs = useApp((s) => s.customs);
   if (people.length === 0) {
     return (
       <div className="empty">
@@ -72,7 +75,8 @@ export function Upcoming() {
       </div>
     );
   }
-  const cards = upcoming({ people, gifts, today });
+  const cards = upcoming({ people, gifts, today, customs });
+  const ownOnes = customs.map((c) => ({ c, next: nextCustom(c, today) })).sort((a, b) => a.next.localeCompare(b.next) || a.c.name.localeCompare(b.c.name));
   const toRate = gifts
     .filter((g) => g.rating === null && isGiven(g, people, today) && !mask.gift(g))
     .sort((a, b) => (giftDate(b, people) ?? '').localeCompare(giftDate(a, people) ?? ''));
@@ -102,6 +106,7 @@ export function Upcoming() {
               ? <span className="occ-total">{t.budget.of(formatPrice(total), formatPrice(budget))} · <Left budget={budget} spent={total} /></span>
               : total > 0 && <span className="occ-total">{t.upcoming.total(formatPrice(total))}</span>}
             {kind !== 'treat' && <button type="button" className="occ-budget" onClick={() => openBudget({ occasion: kind, personIds: card.rows.map((r) => r.person.id), title: cardTitle(card) })}>{planned.some((b) => b !== null) ? t.budget.edit : t.budget.set}</button>}
+            {card.custom && <button type="button" className="occ-budget" onClick={() => openCustom(card.custom!.id)}>{t.custom.edit}</button>}
             <span className="occ-when">{formatDate(card.date)} · <b>{inDays(card.days)}</b></span>
           </header>
           <ul className="occ-rows">
@@ -110,6 +115,25 @@ export function Upcoming() {
         </section>
         );
       })}
+      <section className="surface-block" aria-label={t.custom.title}>
+        <div className="block-head"><h2>{t.custom.title}</h2><button type="button" className="link" onClick={() => openCustom('new')}>{t.custom.add}</button></div>
+        <p className="muted hint">{t.custom.hint}</p>
+        {ownOnes.length > 0 && (
+          <ul className="lines own-occasions">
+            {ownOnes.map(({ c, next }) => (
+              <li key={c.id} className="line line-dated">
+                <span className="line-date">{formatDateYear(next)}</span>
+                <button type="button" className="line-main" onClick={() => openCustom(c.id)} aria-label={t.custom.editNamed(c.name)}>
+                  <b>{c.name}</b>
+                  <small>{[customRule(c), names(people.filter((p) => c.personIds.includes(p.id)).map((p) => p.name))].filter(Boolean).join(' · ')}</small>
+                </button>
+                <span className="line-price" />
+                <span className="line-end" />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

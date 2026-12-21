@@ -1,5 +1,5 @@
 // Dates et occasions : module pur, partagé avec le client. Aucune dépendance à Node.
-import type { Budget, Gift, Lang, Occasion, Person, State } from './types.ts';
+import type { Budget, CustomOccasion, Gift, Lang, Occasion, Person, State } from './types.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -82,6 +82,26 @@ export function nextChristmas(today: string): string {
   return iso(y, 12, 25) >= today ? iso(y, 12, 25) : iso(y + 1, 12, 25);
 }
 
+/** The day an occasion of one's own falls on that year; a 29 February is kept on the 28th outside leap years. */
+export function customDateIn(c: Pick<CustomOccasion, 'month' | 'day' | 'week' | 'weekday'>, year: number): string {
+  if (c.day !== null) return c.month === 2 && c.day === 29 && !isLeap(year) ? iso(year, 2, 28) : iso(year, c.month, c.day);
+  const weekday = c.weekday ?? 0;
+  if (c.week === 5) {
+    // The last one: walk back from the last day of the month.
+    const last = new Date(Date.UTC(year, c.month, 0));
+    return iso(year, c.month, last.getUTCDate() - ((last.getUTCDay() - weekday + 7) % 7));
+  }
+  const first = new Date(Date.UTC(year, c.month - 1, 1)).getUTCDay();
+  return iso(year, c.month, 1 + ((weekday - first + 7) % 7) + 7 * ((c.week ?? 1) - 1));
+}
+
+/** The next time (today included) an occasion of one's own comes. */
+export function nextCustom(c: Pick<CustomOccasion, 'month' | 'day' | 'week' | 'weekday'>, today: string): string {
+  const y = Number(today.slice(0, 4));
+  const d = customDateIn(c, y);
+  return d >= today ? d : customDateIn(c, y + 1);
+}
+
 /** L'occasion fixe la plus proche pour cette personne : sert à préremplir le formulaire. */
 export function nextOccasion(p: Person, today: string): { occasion: Occasion; year: number } {
   const b = nextBirthday(p, today);
@@ -90,13 +110,13 @@ export function nextOccasion(p: Person, today: string): { occasion: Occasion; ye
 }
 
 export type UpcomingRow = { person: Person; bought: Gift[]; ideas: number };
-export type Upcoming = { key: string; kind: Occasion; date: string; year: number; days: number; age: number | null; rows: UpcomingRow[] };
+export type Upcoming = { key: string; kind: Occasion; date: string; year: number; days: number; age: number | null; rows: UpcomingRow[]; /** set for an occasion of one's own (its `kind` is "treat") */ custom?: CustomOccasion };
 
 /** Fenêtre de « À venir » : d'aujourd'hui à dans 364 jours, donc jamais deux fois la même occasion annuelle. */
 export const WINDOW_DAYS = 364;
 const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, 'fr');
 
-export function upcoming({ people: everyone, gifts, today }: Pick<State, 'people' | 'gifts' | 'today'>): Upcoming[] {
+export function upcoming({ people: everyone, gifts, today, customs = [] }: Pick<State, 'people' | 'gifts' | 'today'> & { customs?: CustomOccasion[] }): Upcoming[] {
   // Une personne « anniversaire seulement » n'a pas d'occasion à préparer.
   const people = everyone.filter((p) => p.giftTracking);
   const row = (person: Person, kind: Occasion, year: number, only?: Gift): UpcomingRow => ({
@@ -116,8 +136,24 @@ export function upcoming({ people: everyone, gifts, today }: Pick<State, 'people
     const year = Number(date.slice(0, 4));
     out.push({ key: 'noel', kind: 'christmas', date, year, days: daysUntil(date, today), age: null, rows: [...people].sort(byName).map((p) => row(p, 'christmas', year)) });
   }
+  // An occasion of one's own, like Christmas but for its own people; without anyone tracked it has nothing to prepare.
+  for (const c of customs) {
+    const who = people.filter((p) => c.personIds.includes(p.id)).sort(byName);
+    if (!who.length) continue;
+    const date = nextCustom(c, today);
+    const year = Number(date.slice(0, 4));
+    out.push({
+      key: `c${c.id}`, kind: 'treat', date, year, days: daysUntil(date, today), age: null, custom: c,
+      rows: who.map((person) => ({
+        person,
+        bought: gifts.filter((g) => g.status === 'bought' && g.customId === c.id && g.year === year && g.personIds.includes(person.id)),
+        ideas: gifts.filter((g) => g.status === 'idea' && g.personIds.includes(person.id) && (g.occasion === null || (g.customId === c.id && g.year === year))).length,
+      })),
+    });
+  }
   for (const g of gifts) {
-    if (g.status !== 'bought' || g.occasion !== 'treat' || !g.date || g.date < today) continue;
+    // A gift for an occasion of one's own is already on that occasion's card.
+    if (g.status !== 'bought' || g.occasion !== 'treat' || g.customId !== null || !g.date || g.date < today) continue;
     const days = daysUntil(g.date, today);
     if (days > WINDOW_DAYS) continue;
     const who = people.filter((p) => g.personIds.includes(p.id)).sort(byName);

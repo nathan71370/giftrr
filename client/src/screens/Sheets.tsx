@@ -3,13 +3,13 @@ import { DateField, Select } from '@azrodorza/inkrr/react';
 import { RatingInput } from '../components/RatingInput.tsx';
 import { Pop, Sheet } from '../components/Sheet.tsx';
 import { lang, t } from '../i18n.ts';
-import { formatPrice, months, parsePrice, priceInput } from '../labels.ts';
+import { formatDateLong, formatPrice, months, parsePrice, priceInput, weekdays } from '../labels.ts';
 import { go } from '../nav.ts';
 import { appStore, closeAll, uiStore, useApp, type BudgetSeed, type GiftSeed } from '../state.ts';
-import { useMask, useNames } from '../components/GiftBits.tsx';
+import { useMask, useNames, useOccasionName } from '../components/GiftBits.tsx';
 import { defaultWhen, yearFor } from '../giftForm.ts';
 import { alreadyGiven } from '../similar.ts';
-import { budgetFor, cleanLink, isGiven, OCCASIONS, type Gift, type Occasion } from '../types.ts';
+import { budgetFor, cleanLink, customDateIn, isGiven, nextCustom, OCCASIONS, type Gift, type Occasion } from '../types.ts';
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : t.errors.save);
 
@@ -20,6 +20,8 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
   const today = useApp((s) => s.today);
   const mask = useMask();
   const names = useNames();
+  const occasionName = useOccasionName();
+  const customs = useApp((s) => s.customs);
   const g = seed.gift;
   const thisYear = Number(today.slice(0, 4));
   const firstIds = seed.personIds ?? g?.personIds ?? (people.length === 1 ? [people[0].id] : []);
@@ -28,12 +30,19 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
   const firstOccasion: Occasion | '' = seed.occasion ?? g?.occasion ?? (firstStatus === 'bought' ? defaultWhen(people, firstIds, today).occasion : '');
   const givenYear = seed.year ?? g?.year ?? null;
   const person = (ids: number[]) => people.find((x) => x.id === ids[0]);
-  const nextYear = (o: Occasion | '', ids: number[]) => String(o === 'birthday' || o === 'christmas' ? yearFor(o, person(ids), today) : thisYear);
+  const firstCustom = seed.customId !== undefined ? seed.customId : seed.occasion === undefined ? g?.customId ?? null : null;
+  const nextYear = (o: Occasion | '', ids: number[], customId: number | null = null) => {
+    const own = customs.find((c) => c.id === customId);
+    if (own) return nextCustom(own, today).slice(0, 4);
+    return String(o === 'birthday' || o === 'christmas' ? yearFor(o, person(ids), today) : thisYear);
+  };
   const [personIds, setPersonIds] = useState<number[]>(firstIds);
   const [title, setTitle] = useState(g?.title ?? '');
   const [status, setStatus] = useState<'idea' | 'bought'>(firstStatus);
   const [occasion, setOccasion] = useState<Occasion | ''>(firstOccasion);
-  const [year, setYear] = useState(givenYear !== null ? String(givenYear) : nextYear(firstOccasion, firstIds));
+  // An occasion of one's own: the gift is filed as a "treat" on the day that occasion falls on, that year.
+  const [customId, setCustomId] = useState<number | null>(firstCustom);
+  const [year, setYear] = useState(givenYear !== null ? String(givenYear) : nextYear(firstOccasion, firstIds, firstCustom));
   // Tant que l'année n'a pas été choisie (par l'écran d'où l'on vient ou à la main), elle suit l'occasion et la personne.
   const [yearChosen, setYearChosen] = useState(givenYear !== null);
   const [date, setDate] = useState(seed.date ?? g?.date ?? today);
@@ -46,14 +55,22 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
   const [busy, setBusy] = useState(false);
   const close = useCallback(() => closeAll(), []);
 
-  const pickOccasion = (o: Occasion | '', ids = personIds) => {
+  const custom = customs.find((c) => c.id === customId);
+  // The list offers the occasions of one's own that everyone picked is part of (and the one already chosen); "c3" is occasion 3.
+  const offered = customs.filter((c) => c.id === customId || personIds.every((id) => c.personIds.includes(id)));
+  const pickOccasion = (v: string, ids = personIds) => {
+    const own = /^c\d+$/.test(v) ? Number(v.slice(1)) : null;
+    const o = own !== null ? 'treat' : (v as Occasion | '');
     setOccasion(o);
-    if (!yearChosen) setYear(nextYear(o, ids));
+    setCustomId(own);
+    // Leaving an occasion of one's own for a plain "just because" gift: the date field starts from that occasion's day.
+    if (own === null && o === 'treat' && custom && Number(year)) setDate(customDateIn(custom, Number(year)));
+    if (!yearChosen) setYear(nextYear(o, ids, own));
   };
   const toggle = (id: number) => {
     const ids = personIds.includes(id) ? personIds.filter((x) => x !== id) : [...personIds, id];
     setPersonIds(ids);
-    if (!yearChosen) setYear(nextYear(occasion, ids));
+    if (!yearChosen) setYear(nextYear(occasion, ids, customId));
   };
   const pickStatus = (s: 'idea' | 'bought') => {
     setStatus(s);
@@ -62,8 +79,9 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
 
   const draft: Gift = {
     id: g?.id ?? 0, createdAt: 0, personIds, title, status, occasion: occasion || null,
-    year: occasion === 'treat' ? Number(date.slice(0, 4)) : occasion ? Number(year) : null,
-    date: occasion === 'treat' ? date : null, price: null, place: null, link: null, note: null, rating,
+    year: custom ? Number(year) : occasion === 'treat' ? Number(date.slice(0, 4)) : occasion ? Number(year) : null,
+    date: custom ? (Number(year) >= 2000 && Number(year) <= 2100 ? customDateIn(custom, Number(year)) : null) : occasion === 'treat' ? date : null,
+    price: null, place: null, link: null, note: null, rating, customId: custom ? custom.id : null,
   };
   // The link as it will be saved, to open it straight from the form.
   const href = cleanLink(link);
@@ -78,7 +96,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
     setBusy(true); setError(null);
     try {
       await appStore.getState().saveGift({
-        title, personIds, status, occasion: draft.occasion, year: draft.year, date: draft.date,
+        title, personIds, status, occasion: draft.occasion, year: draft.year, date: draft.date, customId: draft.customId,
         price: p, place: place || null, link: link.trim() || null, note: note || null, ...(given ? { rating } : {}),
       }, g?.id);
       close();
@@ -99,7 +117,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
         <label><span>{t.form.gift}</span><input className="field" autoFocus={!g} required maxLength={120} placeholder={t.form.giftExample} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
         {before.length > 0 && (
           <ul className="already" role="status">
-            {before.map((m) => <li key={m.gift.id}>{t.form.alreadyGiven(names(m.personIds), m.gift.title, `${t.occasion[m.gift.occasion!]} ${m.date.slice(0, 4)}`)}</li>)}
+            {before.map((m) => <li key={m.gift.id}>{t.form.alreadyGiven(names(m.personIds), m.gift.title, `${occasionName(m.gift)} ${m.date.slice(0, 4)}`)}</li>)}
           </ul>
         )}
         <fieldset>
@@ -116,13 +134,13 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
         <div className="form-row">
           <label><span>{t.form.occasion}</span>
             <Select
-              value={occasion}
-              onChange={(v) => pickOccasion(v as Occasion | '')}
-              options={[...(status === 'idea' ? [{ value: '', label: t.form.undecided }] : []), ...OCCASIONS.map((o) => ({ value: o, label: t.occasion[o] }))]}
+              value={custom ? `c${custom.id}` : occasion}
+              onChange={(v) => pickOccasion(v)}
+              options={[...(status === 'idea' ? [{ value: '', label: t.form.undecided }] : []), ...OCCASIONS.map((o) => ({ value: o as string, label: t.occasion[o] })), ...offered.map((c) => ({ value: `c${c.id}`, label: c.name }))]}
             />
           </label>
-          {occasion === 'treat' && <label><span>{t.form.date}</span><DateField required value={date} onChange={setDate} lang={lang} /></label>}
-          {(occasion === 'birthday' || occasion === 'christmas') && <label><span>{t.form.year}</span><input className="field" type="number" required min={2000} max={2100} value={year} onChange={(e) => { setYear(e.target.value); setYearChosen(true); }} /></label>}
+          {occasion === 'treat' && !custom && <label><span>{t.form.date}</span><DateField required value={date} onChange={setDate} lang={lang} /></label>}
+          {(occasion === 'birthday' || occasion === 'christmas' || custom) && <label><span>{t.form.year}</span><input className="field" type="number" required min={2000} max={2100} value={year} onChange={(e) => { setYear(e.target.value); setYearChosen(true); }} /></label>}
         </div>
         <div className="form-row">
           <label><span>{t.form.price}</span><input className="field" inputMode="decimal" placeholder={formatPrice(45)} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
@@ -203,6 +221,92 @@ export function PersonSheet({ id }: { id: number | 'new' }) {
         <div className="form-actions">
           <button type="submit" className="btn" disabled={busy}>{t.form.save}</button>
           {p && <button type="button" className="link danger" onClick={remove}>{t.form.removePerson}</button>}
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
+/** An occasion of one's own: its name, when it falls every year, and for whom. */
+export function CustomSheet({ id }: { id: number | 'new' }) {
+  const everyone = useApp((s) => s.everyone);
+  const today = useApp((s) => s.today);
+  const c = useApp((s) => s.customs).find((x) => x.id === id);
+  // People with gift tracking, plus anyone already part of the occasion.
+  const people = everyone.filter((p) => p.giftTracking || c?.personIds.includes(p.id));
+  const [name, setName] = useState(c?.name ?? '');
+  const [mode, setMode] = useState<'fixed' | 'weekday'>(c && c.day === null ? 'weekday' : 'fixed');
+  const [day, setDay] = useState(c?.day ? String(c.day) : '');
+  const [month, setMonth] = useState(c ? String(c.month) : '');
+  const [week, setWeek] = useState(String(c?.week ?? 5));
+  const [weekday, setWeekday] = useState(String(c?.weekday ?? 0));
+  const [personIds, setPersonIds] = useState<number[]>(c?.personIds ?? (people.length === 1 ? [people[0].id] : []));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const close = useCallback(() => closeAll(), []);
+
+  const rule = mode === 'fixed'
+    ? { month: Number(month), day: day.trim() === '' ? 0 : Number(day), week: null, weekday: null }
+    : { month: Number(month), day: null, week: Number(week), weekday: Number(weekday) };
+  const complete = Number.isInteger(rule.month) && rule.month >= 1 && rule.month <= 12 && (rule.day === null || (Number.isInteger(rule.day) && rule.day >= 1 && rule.day <= new Date(Date.UTC(2024, rule.month, 0)).getUTCDate()));
+  const days = weekdays();
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!complete) { setError(t.errors.customDay); return; }
+    if (personIds.length === 0) { setError(t.errors.customWho); return; }
+    setBusy(true); setError(null);
+    try {
+      await appStore.getState().saveCustom({ name, ...rule, personIds }, c?.id);
+      close();
+    } catch (err) {
+      setError(message(err));
+      setBusy(false);
+    }
+  };
+  const remove = () => {
+    if (!c || !confirm(t.custom.confirm(c.name))) return;
+    void appStore.getState().removeCustom(c.id);
+    close();
+  };
+
+  return (
+    <Sheet title={c ? t.custom.editNamed(c.name) : t.custom.add} onClose={close}>
+      <form className="form" onSubmit={save}>
+        <label><span>{t.custom.name}</span><input className="field" autoFocus={!c} required maxLength={60} placeholder={t.custom.nameExample} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <fieldset>
+          <legend>{t.custom.when}</legend>
+          <div style={{ display: 'grid', gap: 10 }}>
+            <div className="seg" role="group" aria-label={t.custom.when}>
+              <button type="button" aria-pressed={mode === 'fixed'} onClick={() => setMode('fixed')}>{t.custom.fixed}</button>
+              <button type="button" aria-pressed={mode === 'weekday'} onClick={() => setMode('weekday')}>{t.custom.weekday}</button>
+            </div>
+            {mode === 'fixed' ? (
+              <div className="form-row">
+                <input className="field" type="number" min={1} max={31} placeholder={t.custom.day} aria-label={t.custom.dayLabel} value={day} onChange={(e) => setDay(e.target.value)} />
+                <Select aria-label={t.custom.monthLabel} value={month} onChange={setMonth} options={[{ value: '', label: t.form.month }, ...months().map((m, i) => ({ value: String(i + 1), label: m }))]} />
+              </div>
+            ) : (
+              <div className="form-row3">
+                <Select aria-label={t.custom.weekLabel} value={week} onChange={setWeek} options={t.custom.weeks.map((w, i) => ({ value: String(i + 1), label: w }))} />
+                <Select aria-label={t.custom.weekdayLabel} value={weekday} onChange={setWeekday} options={[1, 2, 3, 4, 5, 6, 0].map((d) => ({ value: String(d), label: days[d] }))} />
+                <Select aria-label={t.custom.monthLabel} value={month} onChange={setMonth} options={[{ value: '', label: t.form.month }, ...months().map((m, i) => ({ value: String(i + 1), label: m }))]} />
+              </div>
+            )}
+            {complete && <p className="muted hint" role="status">{t.custom.next(formatDateLong(nextCustom(rule, today)))}</p>}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{t.custom.who}</legend>
+          <div className="chips">
+            {people.map((p) => <button type="button" key={p.id} className="chip" aria-pressed={personIds.includes(p.id)} onClick={() => setPersonIds(personIds.includes(p.id) ? personIds.filter((x) => x !== p.id) : [...personIds, p.id])}>{p.name}</button>)}
+            {people.length === 0 && <span className="muted">{t.form.addPersonFirst}</span>}
+          </div>
+        </fieldset>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="form-actions">
+          <button type="submit" className="btn" disabled={busy}>{t.form.save}</button>
+          {c && <button type="button" className="link danger" onClick={remove}>{t.custom.remove}</button>}
         </div>
       </form>
     </Sheet>

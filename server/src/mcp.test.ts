@@ -102,7 +102,7 @@ test('MCP, écriture : add_idea passe par les règles des cadeaux', async () => 
   assert.equal(idea.isError, false);
   assert.deepEqual(idea.data, { id: 5, people: ['Marc'], status: 'idea', occasion: null, year: null, date: null, title: 'Abonnement jazz', price: 60, place: null, link: 'https://example.com/jazz', note: 'il en parle souvent', rating: null, currency: 'EUR' });
   const state = (await r.get('/api/state')).body;
-  assert.deepEqual(state.gifts.at(-1), { id: 5, title: 'Abonnement jazz', status: 'idea', occasion: null, year: null, date: null, price: 60, place: null, link: 'https://example.com/jazz', note: 'il en parle souvent', rating: null, createdAt: state.gifts.at(-1).createdAt, personIds: [2] });
+  assert.deepEqual(state.gifts.at(-1), { id: 5, title: 'Abonnement jazz', status: 'idea', occasion: null, year: null, date: null, price: 60, place: null, link: 'https://example.com/jazz', note: 'il en parle souvent', rating: null, customId: null, createdAt: state.gifts.at(-1).createdAt, personIds: [2] });
 
   const birthdayOnly = await call(r, 'add_idea', { person: 'Hugo', title: 'Livre' });
   assert.equal(birthdayOnly.isError, true);

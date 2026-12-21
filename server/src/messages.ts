@@ -36,6 +36,10 @@ const fr = {
   importInvalid: 'Envoie une liste de 1 à 1000 anniversaires : [{"name": "…", "birthday": "AAAA-MM-JJ" ou "--MM-JJ"}].',
   budgetInvalid: 'Envoie une liste de budgets : une personne, « birthday » ou « christmas », et un montant (ou rien pour le retirer).',
   budgetAmount: 'Le budget doit être un montant positif.',
+  customName: 'Donne un nom à cette occasion.',
+  customDate: 'Indique quand tombe cette occasion : un jour et un mois, ou par exemple le dernier dimanche d’un mois.',
+  customGone: 'Cette occasion n’existe plus.',
+  customNotFor: (name: string, occasion: string) => `${name} ne fait pas partie de l’occasion « ${occasion} ».`,
   aiOff: 'L’IA n’est pas configurée : il manque la clé.',
   aiDown: 'L’IA ne répond pas, réessaie plus tard.',
 };
@@ -75,6 +79,10 @@ const en: Messages = {
   importInvalid: 'Send a list of 1 to 1000 birthdays: [{"name": "…", "birthday": "YYYY-MM-DD" or "--MM-DD"}].',
   budgetInvalid: 'Send a list of budgets: a person, “birthday” or “christmas”, and an amount (or nothing to remove it).',
   budgetAmount: 'The budget must be a positive amount.',
+  customName: 'Give this occasion a name.',
+  customDate: 'Say when this occasion falls: a day and a month, or for example the last Sunday of a month.',
+  customGone: 'This occasion no longer exists.',
+  customNotFor: (name, occasion) => `${name} is not part of the occasion “${occasion}”.`,
   aiOff: 'The AI is not set up: its key is missing.',
   aiDown: 'The AI is not answering, try again later.',
 };

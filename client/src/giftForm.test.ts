@@ -5,7 +5,7 @@ import type { Gift, Person } from './types.ts';
 const person = (id: number, day: number | null, month: number | null): Person => ({ id, name: `P${id}`, birthDay: day, birthMonth: month, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true });
 const janvier = person(1, 12, 1);
 const sansDate = person(2, null, null);
-const idea = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'x', status: 'idea', occasion: null, year: null, date: null, price: null, place: null, link: null, note: null, rating: null, createdAt: 0, ...o });
+const idea = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'x', status: 'idea', occasion: null, year: null, date: null, price: null, place: null, link: null, note: null, rating: null, customId: null, createdAt: 0, ...o });
 const TODAY = '2026-12-04';
 
 test('yearFor : la prochaine fois que tombe l’occasion', () => {
@@ -29,4 +29,12 @@ test('buyWhen : une idée achetée vise la prochaine occasion, jamais une date p
   expect(buyWhen(idea({ occasion: 'birthday', year: 2028 }), [janvier], TODAY)).toEqual({ occasion: 'birthday', year: 2028 });
   expect(buyWhen(idea({ occasion: 'treat', year: 2026, date: '2026-03-01' }), [janvier], TODAY)).toEqual({ occasion: 'treat', date: TODAY });
   expect(buyWhen(idea({ personIds: [1, 2] }), [janvier, sansDate], '2026-12-26')).toEqual({ occasion: 'christmas', year: 2027 });
+});
+
+test('buyWhen: an idea noted for an occasion of one’s own is bought for its next time', () => {
+  const valentine = { id: 4, name: 'Saint-Valentin', month: 2, day: 14, week: null, weekday: null, personIds: [1] };
+  expect(buyWhen(idea({ occasion: 'treat', customId: 4, year: 2026, date: '2026-02-14' }), [janvier], TODAY, [valentine])).toEqual({ occasion: 'treat', customId: 4, year: 2027 });
+  expect(buyWhen(idea({ occasion: 'treat', customId: 4, year: 2028, date: '2028-02-14' }), [janvier], TODAY, [valentine])).toEqual({ occasion: 'treat', customId: 4, year: 2028 });
+  // The occasion was deleted since: a plain "just because" gift.
+  expect(buyWhen(idea({ occasion: 'treat', customId: null, date: '2027-02-14' }), [janvier], TODAY, [])).toEqual({ occasion: 'treat', date: '2027-02-14' });
 });

@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import { resolveLang } from '@azrodorza/inkrr';
 import { setLang, t } from './i18n.ts';
-import { currencyLabel, formatDate, formatDayMonth, formatRating, inDays, linkHost, months, names, parsePrice, priceInput, setCurrency, formatPrice as rawPrice } from './labels.ts';
+import { currencyLabel, formatDate, formatDayMonth, formatRating, inDays, linkHost, months, names, parsePrice, priceInput, setCurrency, formatPrice as rawPrice , customRule, weekdays } from './labels.ts';
 
 beforeEach(() => { setLang('fr'); setCurrency('EUR'); });
 // L'affichage met des espaces insécables entre le nombre et la devise : on les ramène à des espaces simples.
@@ -87,4 +87,17 @@ test('linkHost: the name of the site, without www', () => {
   expect(linkHost('https://www.shop.example/teapot?x=1')).toBe('shop.example');
   expect(linkHost('http://shop.example')).toBe('shop.example');
   expect(linkHost('not a link')).toBe('not a link');
+});
+
+test('customRule: when an occasion of one’s own falls, in both languages', () => {
+  const fixed = { month: 2, day: 14, week: null, weekday: null };
+  const last = { month: 5, day: null, week: 5, weekday: 0 };
+  const second = { month: 4, day: null, week: 2, weekday: 1 };
+  expect(customRule(fixed)).toBe('14 février');
+  expect(customRule(last)).toBe('dernier dimanche de mai');
+  expect(customRule(second)).toBe('2e lundi d’avril');
+  setLang('en');
+  expect(customRule(last)).toBe('last Sunday of May');
+  expect(customRule(second)).toBe('2nd Monday of April');
+  expect(weekdays()[6]).toBe('Saturday');
 });
