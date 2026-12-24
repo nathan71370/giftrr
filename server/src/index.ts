@@ -1,6 +1,9 @@
 import { serve } from '@hono/node-server';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createOidcAuth, readConfig } from 'oidc-app-auth';
+import { oidcAuth, userOf } from 'oidc-app-auth/hono';
+import type { SignIn } from './accounts.ts';
 import { createApp } from './app.ts';
 import { openDb } from './db.ts';
 import { createAnthropicIdeaMaker, createLlmIdeaMaker, providerOf } from './ideas.ts';
@@ -38,8 +41,24 @@ const ideas = !llmKey
     ? createAnthropicIdeaMaker({ apiKey: llmKey, model: env('LLM_MODEL') ?? 'claude-opus-5-5' })
     : createLlmIdeaMaker({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' });
 const mcpToken = env('MCP_TOKEN');
-const app = createApp({ db, staticDir, ideas, timeZone, currency, mcpToken });
+// Sign-in through an OpenID Connect provider, when OIDC_ISSUER is set: one account per person (see accounts.ts).
+// readConfig throws, naming what is missing, when it is half configured.
+// The "groups" scope is asked for by default: it is what tells who is an admin. A variable left empty counts as unset.
+const oidcEnv = { OIDC_SCOPES: 'openid profile email groups', ...Object.fromEntries(Object.entries(process.env).filter(([, v]) => v?.trim())) };
+const oidc = env('OIDC_ISSUER') ? createOidcAuth({ config: readConfig(oidcEnv), appName: 'Giftrr' }) : null;
+const signIn: SignIn | undefined = oidc
+  ? {
+      middleware: (isPublic) => oidcAuth(oidc, { public: isPublic }),
+      identify: (c) => {
+        const u = userOf(c);
+        return u ? { sub: u.sub, name: u.name, isAdmin: u.isAdmin } : undefined;
+      },
+      accountHref: oidc.accountPath('/'),
+    }
+  : undefined;
+const birthdaysPublic = /^(1|true|yes)$/i.test(env('BIRTHDAYS_PUBLIC') ?? '');
+const app = createApp({ db, staticDir, ideas, timeZone, currency, mcpToken, signIn, birthdaysPublic });
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, AI: ${ideas ? llmProvider : 'off'}, MCP: ${mcpToken ? 'on' : 'off'}, time zone: ${timeZone}, currency: ${currency})`);
+  console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, sign-in: ${oidc ? 'OIDC' : 'off'}, AI: ${ideas ? llmProvider : 'off'}, MCP: ${mcpToken ? 'on' : 'off'}, time zone: ${timeZone}, currency: ${currency})`);
 });

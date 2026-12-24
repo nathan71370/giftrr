@@ -24,7 +24,7 @@ test('closeTitles: same gift said differently, not two gifts that share one word
 
 const person = (id: number, name: string): Person => ({ id, name, birthDay: 12, birthMonth: 1, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true });
 const people = [person(1, 'Camille'), person(2, 'Marc')];
-const gift = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'Liseuse', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: null, place: null, link: null, note: null, rating: null, customId: null, createdAt: 0, ...o });
+const gift = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'Liseuse', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: null, place: null, link: null, note: null, rating: null, customId: null, ownerId: 0, withIds: [], createdAt: 0, ...o });
 
 test('alreadyGiven: only gifts given to that person, latest first, never the gift being edited', () => {
   const gifts = [

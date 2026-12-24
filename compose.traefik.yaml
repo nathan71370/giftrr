@@ -7,8 +7,8 @@
 #   TRAEFIK_NETWORK      Traefik's external Docker network (default: traefik)
 #   TRAEFIK_ENTRYPOINT   HTTPS entrypoint (default: websecure)
 #
-# Giftrr has NO login: only route it on a Traefik reachable from your private network
-# or your VPN, or add an authentication middleware (basicAuth, forwardAuth…).
+# Without OIDC_ISSUER, Giftrr has NO login: only route it on a Traefik reachable from your private
+# network or your VPN, or add an authentication middleware (basicAuth, forwardAuth…).
 services:
   giftrr:
     image: ghcr.io/nathan71370/giftrr:latest
@@ -23,6 +23,15 @@ services:
       LLM_MODEL: "${LLM_MODEL:-}"
       # MCP server on /mcp for an AI assistant, optional: off while the token is empty.
       MCP_TOKEN: "${MCP_TOKEN:-}"
+      # Sign-in through an OpenID Connect provider, optional (see the README): one account per person.
+      # Off while OIDC_ISSUER is empty. Register <APP_URL>/auth/callback at the provider.
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-giftrr}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      OIDC_SCOPES: "${OIDC_SCOPES:-openid profile email groups}"
+      APP_URL: "${APP_URL:-https://${GIFTRR_HOST}}"
+      # With sign-in on, keeps GET /api/birthdays readable without a session (a calendar, a script).
+      BIRTHDAYS_PUBLIC: "${BIRTHDAYS_PUBLIC:-}"
     volumes:
       - giftrr-data:/data
     networks:

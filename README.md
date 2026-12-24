@@ -35,6 +35,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Budgets**: set an amount per person for Christmas or for a birthday, and see what is already spent and what is left, person by person.
 - **AI ideas** (optional): a small model suggests gifts from the person's tastes and from what they liked before, and never suggests something already on the list. The last suggestions stay on the page for each person, so you find them again without asking twice.
 - **MCP server** (optional): your AI assistant can read people, birthdays and gifts, and note ideas.
+- **Accounts** (optional): sign in through your OpenID Connect provider and each person of the household has their own gifts; a gift "given with" someone is seen by both, and nobody sees a gift meant for them.
 - **Hidden mode**: hide one person's gifts and prices on every screen, for when they look at the app with you.
 - **English and French**: the interface follows your browser's language, and a button switches between the two.
 - **Your currency**: euros by default, changed in one click at the top right.
@@ -75,7 +76,7 @@ docker exec giftrr node server/dist/seed.js
 Add `fr` at the end of that command for a French-speaking family.
 
 > [!WARNING]
-> **Giftrr has no login.** Anyone who can reach the address can read and change everything. Keep it on your local network or behind a VPN (Tailscale, WireGuard…), or put it behind a proxy that asks for a password. Never expose it to the Internet as is.
+> **Giftrr has no login unless you set one up** (see [Accounts](#accounts)). Without it, anyone who can reach the address can read and change everything. Keep it on your local network or behind a VPN (Tailscale, WireGuard…), or put it behind a proxy that asks for a password. Never expose it to the Internet as is.
 
 ### Behind Traefik
 
@@ -101,8 +102,34 @@ Everything is optional. Set the variables in the environment or in a `.env` file
 | `LLM_BASE_URL` | address of an OpenAI-compatible service (ignored with Claude) | Groq |
 | `LLM_MODEL` | model to use | `openai/gpt-oss-20b`, or `claude-opus-5-5` with Claude |
 | `MCP_TOKEN` | token of the MCP server on `/mcp`; without it, the MCP server is switched off | none |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `APP_URL` | sign-in through an OpenID Connect provider, see [Accounts](#accounts); without `OIDC_ISSUER`, no login | none |
+| `BIRTHDAYS_PUBLIC` | with sign-in on, `true` keeps `GET /api/birthdays` readable without a session | off |
 | `GIFTRR_HOST` | hostname (`compose.traefik.yaml`, required there) | none |
 | `TRAEFIK_NETWORK`, `TRAEFIK_ENTRYPOINT` | Traefik's Docker network and entrypoint | `traefik`, `websecure` |
+
+### Accounts
+
+Out of the box Giftrr has no login: everyone who reaches it sees everything. Set `OIDC_ISSUER` and it signs people in through your OpenID Connect provider (Authentik, Keycloak, Pocket ID…), so that several people of a household share one Giftrr without spoiling each other's surprises:
+
+- **People and occasions are one list**, shared by every account.
+- **Gifts, ideas, budgets, AI suggestions and gifts received belong to the account that noted them.** Nobody else sees them.
+- **A gift can be "given with" other accounts**: they see it and can change it. That is how two partners prepare the gift they give together to a parent.
+- **"In the list, you are…"** (bottom of the People screen): say which person you are, and you leave your own screens; a gift for you is never shown to you, not even one marked as given with you.
+
+Register a client at the provider with the redirect URI `<APP_URL>/auth/callback` (and `<APP_URL>/` as post-logout redirect URI), then set:
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `OIDC_ISSUER` | issuer URL of the provider; sign-in is on once it is set | none |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | the client registered at the provider | `giftrr`, none |
+| `APP_URL` | public address of Giftrr, e.g. `https://gifts.example.com` | `https://<GIFTRR_HOST>` behind Traefik |
+| `OIDC_SCOPES` | scopes to request | `openid profile email groups` |
+| `OIDC_ADMIN_GROUP` | members of this group are admins | `admin` |
+| `OIDC_ALLOWED_GROUPS` | comma-separated; only these groups (and admins) get in. Leave unset when the provider already decides who may use the client | none |
+
+Turning sign-in on for a Giftrr that already holds data: the first **admin** who signs in receives everything that was noted before (gifts, budgets, received gifts). The others start with the shared list of people and nothing else. Sign-in is the work of [oidc-app-auth](https://github.com/nathan71370/oidc-app-auth).
+
+With sign-in on, the MCP server and `GET /api/birthdays` (with the MCP token as `Authorization: Bearer`, or without anything when `BIRTHDAYS_PUBLIC=true`) show what that first admin sees.
 
 ### AI ideas
 
@@ -132,7 +159,7 @@ curl -X POST http://localhost:3000/api/birthdays/import \
 
 ### MCP server
 
-Giftrr can serve an [MCP](https://modelcontextprotocol.io) endpoint on `/mcp` (Streamable HTTP, stateless, JSON answers) so that an AI assistant reads your data and notes ideas. It is off until you set `MCP_TOKEN`; every request must then carry `Authorization: Bearer <MCP_TOKEN>`. Unlike the rest of Giftrr, `/mcp` is therefore protected, but anyone who holds the token reads everything: keep it secret and keep the same network rules as for the app.
+Giftrr can serve an [MCP](https://modelcontextprotocol.io) endpoint on `/mcp` (Streamable HTTP, stateless, JSON answers) so that an AI assistant reads your data and notes ideas. It is off until you set `MCP_TOKEN`; every request must then carry `Authorization: Bearer <MCP_TOKEN>`. `/mcp` is therefore protected even without sign-in, but anyone who holds the token reads everything: keep it secret and keep the same network rules as for the app.
 
 ```bash
 claude mcp add --transport http giftrr http://localhost:3000/mcp --header "Authorization: Bearer $MCP_TOKEN"

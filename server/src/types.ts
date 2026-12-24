@@ -40,8 +40,17 @@ export type Gift = {
   rating: number | null;
   /** the occasion of one's own this gift is for (then `occasion` is "treat" and `date` is that occasion's day in `year`) */
   customId: number | null;
+  /** the account that noted it (0 without sign-in) */
+  ownerId: number;
+  /** the other accounts it is made with: they see it and can change it */
+  withIds: number[];
   createdAt: number;
 };
+
+/** Someone who signs in to this Giftrr. */
+export type Account = { id: number; name: string };
+/** The account reading the state. `personId`: the person of the list they are, whose gifts they never see. */
+export type Me = Account & { admin: boolean; personId: number | null; /** address of the account page at the sign-in provider */ accountHref: string | null };
 
 /**
  * An occasion of one's own that comes back every year, for one or several people: Valentine's Day, a wedding
@@ -81,7 +90,7 @@ export const YEARLY_OCCASIONS: YearlyOccasion[] = ['birthday', 'christmas'];
 /** What one plans to spend on a person for an occasion, every year. */
 export type Budget = { personId: number; occasion: YearlyOccasion; amount: number };
 
-export type State = { people: Person[]; gifts: Gift[]; budgets: Budget[]; /** occasions of one's own */ customs: CustomOccasion[]; /** gifts one received */ received: Received[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string };
+export type State = { people: Person[]; gifts: Gift[]; budgets: Budget[]; /** occasions of one's own */ customs: CustomOccasion[]; /** gifts one received */ received: Received[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string; /** who is signed in; `null` when Giftrr runs without sign-in */ me: Me | null; /** the other accounts, to make a gift with them */ accounts: Account[] };
 
 export const DEFAULT_CURRENCY = 'EUR';
 /** Vrai pour un code de devise que l'affichage sait écrire (« EUR », « usd » non : majuscules attendues). */

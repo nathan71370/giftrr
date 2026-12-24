@@ -77,7 +77,9 @@ function Row({ b }: { b: Birthday }) {
 }
 
 export function Birthdays() {
-  const people = useApp((s) => s.everyone);
+  // Everyone but oneself: no need to be reminded of one's own birthday, nor of a gift for it.
+  const self = useApp((s) => s.me?.personId ?? null);
+  const people = useApp((s) => s.everyone).filter((p) => p.id !== self);
   const gifts = useApp((s) => s.allGifts);
   const today = useApp((s) => s.today);
   const groups = groupBirthdays(birthdays({ people, gifts, today }), today);

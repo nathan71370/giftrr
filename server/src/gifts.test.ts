@@ -19,7 +19,7 @@ test('une idée tient en un titre et une personne', async () => {
   const r = await family();
   const res = await r.post('/api/gifts', { title: ' Théière en fonte ', personIds: [1] });
   assert.equal(res.status, 200);
-  assert.deepEqual({ ...res.body, createdAt: 0 }, { id: 1, personIds: [1], title: 'Théière en fonte', status: 'idea', occasion: null, year: null, date: null, price: null, place: null, link: null, note: null, rating: null, customId: null, createdAt: 0 });
+  assert.deepEqual({ ...res.body, createdAt: 0 }, { id: 1, personIds: [1], title: 'Théière en fonte', status: 'idea', occasion: null, year: null, date: null, price: null, place: null, link: null, note: null, rating: null, customId: null, ownerId: 0, withIds: [], createdAt: 0 });
 });
 
 test('règles de saisie', async () => {

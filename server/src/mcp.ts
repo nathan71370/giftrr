@@ -6,6 +6,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
+import { ownerViewer } from './accounts.ts';
 import { currencyOf, readState, type Ctx } from './app.ts';
 import { importBirthdays, MAX_DAYS, upcomingBirthdays } from './birthdays.ts';
 import { allCustoms } from './customs.ts';
@@ -61,7 +62,7 @@ export function createMcpServer(ctx: Ctx): McpServer {
     description: 'Everyone in Giftrr, with their birthday ("YYYY-MM-DD", "--MM-DD" when the year is unknown, null when not filled in), their relationship and tastes. giftTracking false means "birthday only": the owner does not buy gifts for that person, so they have no gifts and no ideas. hidden true means the owner hides that person\'s gifts on screen.',
     annotations: { readOnlyHint: true },
   }, () => run(() => ({
-    people: readState(ctx).people.map((p) => ({ id: p.id, name: p.name, relation: p.relation, birthday: birthdayText(p), giftTracking: p.giftTracking, hidden: p.hidden, tastes: p.tastes })),
+    people: readState(ctx, ownerViewer(ctx.db)).people.map((p) => ({ id: p.id, name: p.name, relation: p.relation, birthday: birthdayText(p), giftTracking: p.giftTracking, hidden: p.hidden, tastes: p.tastes })),
   })));
 
   server.registerTool('upcoming_birthdays', {
@@ -70,7 +71,7 @@ export function createMcpServer(ctx: Ctx): McpServer {
     inputSchema: { days: z.number().int().min(0).max(MAX_DAYS).optional().describe('Size of the window in days, 30 by default') },
     annotations: { readOnlyHint: true },
   }, ({ days }) => run(() => {
-    const state = readState(ctx);
+    const state = readState(ctx, ownerViewer(ctx.db));
     const hidden = new Set(state.people.filter((p) => p.hidden).map((p) => p.id));
     const window = days ?? 30;
     return { today: state.today, days: window, birthdays: upcomingBirthdays(state, window).map((b) => (hidden.has(b.id) && b.gift !== null ? { ...b, gift: 'hidden' } : b)) };
@@ -86,7 +87,7 @@ export function createMcpServer(ctx: Ctx): McpServer {
     },
     annotations: { readOnlyHint: true },
   }, ({ person: who, year, include_hidden: reveal }) => run(() => {
-    const state = readState(ctx);
+    const state = readState(ctx, ownerViewer(ctx.db));
     const only = who === undefined ? undefined : find(state.people, who);
     const shown = tracked(state);
     const hidden = new Set(reveal ? [] : state.people.filter((p) => p.hidden).map((p) => p.id));
@@ -108,11 +109,11 @@ export function createMcpServer(ctx: Ctx): McpServer {
       link: z.string().optional().describe('Address of the product page (http or https URL)'),
     },
   }, ({ person: who, title, note, price, place, link }) => run(() => {
-    const state = readState(ctx);
+    const state = readState(ctx, ownerViewer(ctx.db));
     const p = find(state.people, who);
     // An address given as the place is the link.
     const placeIsLink = !link && !!place && /^https?:\/\/\S+$/i.test(place.trim());
-    const d = draftGift({ title, personIds: [p.id], status: 'idea', note: note ?? null, price: price ?? null, place: placeIsLink ? null : place ?? null, link: placeIsLink ? place : link ?? null }, undefined, state.people, state.today, m);
+    const d = draftGift({ title, personIds: [p.id], status: 'idea', note: note ?? null, price: price ?? null, place: placeIsLink ? null : place ?? null, link: placeIsLink ? place : link ?? null }, undefined, state.people, state.today, m, [], { me: ownerViewer(ctx.db).id, others: [] });
     if (typeof d === 'string') throw new ToolError(d);
     const saved = oneGift(ctx.db, writeGift(ctx.db, d, ctx.now()))!;
     return { ...giftOut(saved, state.people, state.today, false), currency: currencyOf(ctx) };
@@ -135,7 +136,7 @@ export function createMcpServer(ctx: Ctx): McpServer {
   return server;
 }
 
-function tokenMatches(header: string | null, expected: string): boolean {
+export function tokenMatches(header: string | null, expected: string): boolean {
   const match = header?.match(/^Bearer\s+(.+)$/i);
   if (!match) return false;
   const given = Buffer.from(match[1].trim());

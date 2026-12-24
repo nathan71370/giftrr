@@ -1,6 +1,8 @@
 import type { Hono } from 'hono';
 import type { DatabaseSync } from 'node:sqlite';
+import { viewerOf } from './accounts.ts';
 import { body, fail, text, type Ctx } from './app.ts';
+import { allGifts, giftsFor } from './gifts.ts';
 import { messagesFor, type Messages } from './messages.ts';
 import { validDayMonth } from './occasions.ts';
 import type { Person } from './types.ts';
@@ -76,7 +78,17 @@ export function registerPeople(app: Hono, { db, now }: Ctx): void {
 
   app.delete('/api/people/:id', (c) => {
     const id = Number(c.req.param('id'));
-    if (!Number.isInteger(id) || !onePerson(db, id)) return fail(c, 404, 'introuvable', messagesFor(c).personGone);
+    const p = Number.isInteger(id) ? onePerson(db, id) : undefined;
+    if (!p) return fail(c, 404, 'introuvable', messagesFor(c).personGone);
+    // Removing someone removes their gifts: not when another account has some for them, received some from them, or is that person.
+    const me = viewerOf(c).id;
+    const seen = new Set(giftsFor(db, me).map((g) => g.id));
+    const linked = (db.prepare('SELECT account_id AS a FROM people WHERE id = ?').get(id) as { a: number | null }).a;
+    if (
+      (linked !== null && linked !== me)
+      || allGifts(db).some((g) => g.personIds.includes(id) && !seen.has(g.id))
+      || db.prepare('SELECT 1 FROM received r JOIN received_people rp ON rp.received_id = r.id WHERE rp.person_id = ? AND r.owner_id <> ? LIMIT 1').get(id, me)
+    ) return fail(c, 400, 'invalide', messagesFor(c).personOthers(p.name));
     db.exec('BEGIN');
     try {
       db.prepare('DELETE FROM people WHERE id = ?').run(id);

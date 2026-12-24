@@ -1,6 +1,7 @@
 // Les anniversaires : la liste des prochains, et l'ajout en lot de personnes « anniversaire seulement ».
 import type { Hono } from 'hono';
 import type { DatabaseSync } from 'node:sqlite';
+import { viewerOf } from './accounts.ts';
 import { fail, readState, text, type Ctx } from './app.ts';
 import { messagesFor } from './messages.ts';
 import { birthdays, birthdayText, fold, parseBirthday, type Birthday } from './occasions.ts';
@@ -88,7 +89,7 @@ export function registerBirthdays(app: Hono, ctx: Ctx): void {
     const asked = c.req.query('days');
     const days = asked === undefined ? undefined : Number(asked);
     if (days !== undefined && (asked!.trim() === '' || !Number.isInteger(days) || days < 0 || days > MAX_DAYS)) return fail(c, 400, 'invalide', messagesFor(c).daysInvalid);
-    const state = readState(ctx);
+    const state = readState(ctx, viewerOf(c));
     return c.json({ today: state.today, birthdays: upcomingBirthdays(state, days) });
   });
 

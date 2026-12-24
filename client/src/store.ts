@@ -2,7 +2,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Api, BudgetInput, CustomInput, GiftInput, PersonInput, ReceivedInput } from './api.ts';
 import { lang, t } from './i18n.ts';
 import { setCurrency } from './labels.ts';
-import { tracked, type Budget, type CustomOccasion, type Gift, type Person, type Received } from './types.ts';
+import { tracked, type Account, type Budget, type CustomOccasion, type Gift, type Me, type Person, type Received, type State } from './types.ts';
 
 export type AppState = {
   /** le suivi des cadeaux : les personnes suivies, et leurs cadeaux. C'est ce que lisent les écrans de cadeaux. */
@@ -18,6 +18,10 @@ export type AppState = {
   customs: CustomOccasion[];
   /** gifts one received, most recent year first */
   received: Received[];
+  /** who is signed in; `null` when Giftrr runs without sign-in */
+  me: Me | null;
+  /** the other accounts, to make a gift with them */
+  accounts: Account[];
   today: string;
   ai: boolean;
   /** devise des prix, partagée par tous les appareils */
@@ -43,24 +47,29 @@ export type AppState = {
   removePerson(id: number): Promise<void>;
   /** Change la devise pour tout le monde. Ne convertit aucun prix. */
   saveCurrency(code: string): Promise<void>;
+  /** Says which person of the list one is (or nobody): what one sees changes, so everything is read again. */
+  saveMe(personId: number | null): Promise<void>;
   clearError(): void;
 };
 
 const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, lang);
-/** Range tout le monde et tous les cadeaux, et en tire ce que montre le suivi des cadeaux. */
-const scoped = (everyone: Person[], allGifts: Gift[]) => ({ everyone, allGifts, ...tracked({ people: everyone, gifts: allGifts }) });
+/** Range tout le monde et tous les cadeaux, et en tire ce que montre le suivi des cadeaux : jamais soi-même, on ne s'offre rien. */
+const scopedFor = (everyone: Person[], allGifts: Gift[], self: number | null) => ({ everyone, allGifts, ...tracked({ people: everyone.filter((p) => p.id !== self), gifts: allGifts }) });
 
 export function createAppStore(api: Api): StoreApi<AppState> {
   return createStore<AppState>((set, get) => {
+    const scoped = (everyone: Person[], allGifts: Gift[]) => scopedFor(everyone, allGifts, get().me?.personId ?? null);
+    const show = (state: State) => {
+      // Avant d'afficher : les prix se rédigent dans cette devise.
+      setCurrency(state.currency);
+      set({ ...state, customs: state.customs ?? [], received: state.received ?? [], me: state.me ?? null, accounts: state.accounts ?? [], ...scopedFor(state.people, state.gifts, state.me?.personId ?? null), loaded: true });
+    };
     const putGift = (g: Gift) => set(scoped(get().everyone, get().allGifts.some((x) => x.id === g.id) ? get().allGifts.map((x) => (x.id === g.id ? g : x)) : [...get().allGifts, g]));
     return {
-      people: [], gifts: [], everyone: [], allGifts: [], budgets: [], customs: [], received: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
+      people: [], gifts: [], everyone: [], allGifts: [], budgets: [], customs: [], received: [], me: null, accounts: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
       async load() {
         try {
-          const state = await api.state();
-          // Avant d'afficher : les prix se rédigent dans cette devise.
-          setCurrency(state.currency);
-          set({ ...state, customs: state.customs ?? [], received: state.received ?? [], ...scoped(state.people, state.gifts), loaded: true });
+          show(await api.state());
         } catch {
           set({ loaded: true, error: t.errors.load });
         }
@@ -141,6 +150,13 @@ export function createAppStore(api: Api): StoreApi<AppState> {
           await get().load();
         } catch (e) {
           set({ error: e instanceof Error && e.message ? e.message : t.errors.currency });
+        }
+      },
+      async saveMe(personId) {
+        try {
+          show(await api.setMe(personId));
+        } catch (e) {
+          set({ error: e instanceof Error && e.message ? e.message : t.account.errors.me });
         }
       },
       clearError: () => set({ error: null }),

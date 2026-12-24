@@ -43,19 +43,24 @@ export function openDb(path: string): DatabaseSync {
     CREATE INDEX IF NOT EXISTS gift_people_person ON gift_people(person_id);
     -- A budget per person for an occasion that comes back every year (birthday, Christmas).
     CREATE TABLE IF NOT EXISTS budgets (
+      -- whose budget it is (see accounts.ts); 0 without sign-in
+      account_id INTEGER NOT NULL DEFAULT 0,
       person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
       occasion TEXT NOT NULL CHECK (occasion IN ('birthday', 'christmas')),
       amount REAL NOT NULL,
-      PRIMARY KEY (person_id, occasion)
+      PRIMARY KEY (account_id, person_id, occasion)
     );
     -- The last ideas the AI suggested for a person, kept so they are still there on the next visit.
     CREATE TABLE IF NOT EXISTS suggestions (
-      person_id INTEGER PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,
+      -- who asked (see accounts.ts); 0 without sign-in
+      account_id INTEGER NOT NULL DEFAULT 0,
+      person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
       occasion TEXT,
       budget REAL,
       hint TEXT,
       ideas TEXT NOT NULL,
-      created_at INTEGER NOT NULL
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (account_id, person_id)
     );
     -- An occasion of one's own that comes back every year: a fixed day of a month, or the n-th weekday of a month.
     CREATE TABLE IF NOT EXISTS custom_occasions (
@@ -87,6 +92,19 @@ export function openDb(path: string): DatabaseSync {
       PRIMARY KEY (received_id, person_id)
     );
     CREATE INDEX IF NOT EXISTS received_people_person ON received_people(person_id);
+    -- Someone who signed in (see accounts.ts): "sub" is their identifier at the sign-in provider.
+    CREATE TABLE IF NOT EXISTS accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sub TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    -- The accounts a gift is made with, besides the one that noted it: they see it and can change it.
+    CREATE TABLE IF NOT EXISTS gift_accounts (
+      gift_id INTEGER NOT NULL REFERENCES gifts(id) ON DELETE CASCADE,
+      account_id INTEGER NOT NULL,
+      PRIMARY KEY (gift_id, account_id)
+    );
     -- Réglages partagés par tous les appareils (la devise).
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
@@ -104,5 +122,44 @@ export function openDb(path: string): DatabaseSync {
   // Databases created before the occasions of one's own. Such a gift is stored as a "treat" with its date, plus this link;
   // when the occasion is deleted the gift stays, as a plain "just because" gift on that date.
   if (!giftCols.some((c) => c.name === 'custom_id')) db.exec('ALTER TABLE gifts ADD COLUMN custom_id INTEGER REFERENCES custom_occasions(id) ON DELETE SET NULL');
+  // Databases created before accounts: everything there belongs to account 0, the owner (see accounts.ts).
+  if (!giftCols.some((c) => c.name === 'owner_id')) db.exec('ALTER TABLE gifts ADD COLUMN owner_id INTEGER NOT NULL DEFAULT 0');
+  const has = (table: string, col: string) => (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === col);
+  if (!has('received', 'owner_id')) db.exec('ALTER TABLE received ADD COLUMN owner_id INTEGER NOT NULL DEFAULT 0');
+  // The person of the list an account says it is: the gifts for that person are never shown to that account.
+  if (!cols.some((c) => c.name === 'account_id')) db.exec('ALTER TABLE people ADD COLUMN account_id INTEGER');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS people_account ON people(account_id) WHERE account_id IS NOT NULL');
+  // Budgets and saved ideas were one per person: they become one per account and person.
+  if (!has('budgets', 'account_id')) {
+    db.exec(`BEGIN;
+      ALTER TABLE budgets RENAME TO budgets_before_accounts;
+      CREATE TABLE budgets (
+        account_id INTEGER NOT NULL DEFAULT 0,
+        person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+        occasion TEXT NOT NULL CHECK (occasion IN ('birthday', 'christmas')),
+        amount REAL NOT NULL,
+        PRIMARY KEY (account_id, person_id, occasion)
+      );
+      INSERT INTO budgets (account_id, person_id, occasion, amount) SELECT 0, person_id, occasion, amount FROM budgets_before_accounts;
+      DROP TABLE budgets_before_accounts;
+      COMMIT;`);
+  }
+  if (!has('suggestions', 'account_id')) {
+    db.exec(`BEGIN;
+      ALTER TABLE suggestions RENAME TO suggestions_before_accounts;
+      CREATE TABLE suggestions (
+        account_id INTEGER NOT NULL DEFAULT 0,
+        person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+        occasion TEXT,
+        budget REAL,
+        hint TEXT,
+        ideas TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (account_id, person_id)
+      );
+      INSERT INTO suggestions (account_id, person_id, occasion, budget, hint, ideas, created_at) SELECT 0, person_id, occasion, budget, hint, ideas, created_at FROM suggestions_before_accounts;
+      DROP TABLE suggestions_before_accounts;
+      COMMIT;`);
+  }
   return db;
 }

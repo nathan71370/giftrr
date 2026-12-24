@@ -177,3 +177,9 @@
 /* A gift one received: the year, then the gift. */
 .line-received { grid-template-columns: 62px minmax(0, 1fr); }
 @media (max-width: 760px) { .line-received { grid-template-columns: minmax(0, 1fr); } }
+
+/* The account block, at the bottom of People. */
+.account { margin-top: 28px; max-width: 720px; }
+.account .hint { margin: 6px 0 0; }
+.account-who { display: grid; gap: 6px; margin-top: 14px; max-width: 320px; font-size: 13px; font-weight: 600; }
+.account-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }

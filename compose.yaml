@@ -2,7 +2,7 @@
 #
 #   docker compose up -d      then http://localhost:3000
 #
-# Giftrr has NO login: anyone who can reach this port reads and changes everything.
+# Without OIDC_ISSUER, Giftrr has NO login: anyone who can reach this port reads and changes everything.
 # Keep it on your local network or behind a VPN; never expose it to the Internet as is.
 # Behind Traefik, use compose.traefik.yaml instead.
 services:
@@ -23,6 +23,15 @@ services:
       LLM_MODEL: "${LLM_MODEL:-}"
       # MCP server on /mcp for an AI assistant, optional: off while the token is empty.
       MCP_TOKEN: "${MCP_TOKEN:-}"
+      # Sign-in through an OpenID Connect provider, optional (see the README): one account per person.
+      # Off while OIDC_ISSUER is empty. Register <APP_URL>/auth/callback at the provider.
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-giftrr}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      OIDC_SCOPES: "${OIDC_SCOPES:-openid profile email groups}"
+      APP_URL: "${APP_URL:-}"
+      # With sign-in on, keeps GET /api/birthdays readable without a session (a calendar, a script).
+      BIRTHDAYS_PUBLIC: "${BIRTHDAYS_PUBLIC:-}"
     volumes:
       - giftrr-data:/data
 

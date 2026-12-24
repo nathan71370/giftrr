@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Select } from '@azrodorza/inkrr/react';
 import { GiftLine, LinkOut, ReceivedLines, useMask } from '../components/GiftBits.tsx';
 import { buyWhen, defaultWhen } from '../giftForm.ts';
 import { t } from '../i18n.ts';
@@ -29,6 +30,7 @@ export function People() {
   const today = useApp((s) => s.today);
   const everyone = useApp((s) => s.everyone);
   const only = everyone.filter((p) => !p.giftTracking);
+  const me = useApp((s) => s.me);
   return (
     <div className="page" style={{ maxWidth: 'none' }}>
       {people.length === 0 && <div className="empty"><p>{t.upcoming.nobody}</p></div>}
@@ -79,6 +81,20 @@ export function People() {
           </ul>
         </section>
       )}
+      {me && (
+        <section className="surface-block account" aria-label={t.account.title}>
+          <div className="block-head"><h2>{t.account.title}</h2><span className="muted">{t.account.signedIn(me.name)}</span></div>
+          <p className="muted hint">{t.account.privacy}</p>
+          <label className="account-who"><span>{t.account.who}</span>
+            <Select value={me.personId === null ? '' : String(me.personId)} onChange={(v) => void appStore.getState().saveMe(v ? Number(v) : null)} options={[{ value: '', label: t.account.nobody }, ...everyone.map((p) => ({ value: String(p.id), label: p.name }))]} />
+          </label>
+          <p className="muted hint">{t.account.whoHint}</p>
+          <form className="account-links" method="post" action="/auth/logout">
+            {me.accountHref && <a className="btn btn-quiet btn-sm" href={me.accountHref}>{t.account.account}</a>}
+            <button type="submit" className="btn btn-quiet btn-sm">{t.account.signOut}</button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }
@@ -93,6 +109,19 @@ export function PersonPage({ id }: { id: number }) {
   const pickGroup = (g: Group) => { setGroup(g); try { localStorage.setItem(GROUP_KEY, g); } catch { /* navigation privée */ } };
   const birthdayOnly = useApp((s) => s.everyone.find((x) => x.id === id && !x.giftTracking));
   const p = people.find((x) => x.id === id);
+  const self = useApp((s) => (s.me?.personId === id ? s.everyone.find((x) => x.id === id) : undefined));
+  if (self) {
+    return (
+      <div className="page">
+        <header className="profile-head" style={{ marginBottom: 0 }}>
+          <span className="avatar" aria-hidden="true">{self.name.slice(0, 1).toUpperCase()}</span>
+          <div><h2>{self.name}</h2><p className="muted">{t.account.you(self.name)}</p></div>
+          <div className="profile-actions"><button type="button" className="btn btn-quiet btn-sm" onClick={() => openPerson(id)}>{t.people.edit}</button></div>
+        </header>
+        <p className="note">{t.account.youHint}</p>
+      </div>
+    );
+  }
   if (birthdayOnly) {
     return (
       <div className="page">

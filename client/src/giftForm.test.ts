@@ -5,7 +5,7 @@ import type { Gift, Person } from './types.ts';
 const person = (id: number, day: number | null, month: number | null): Person => ({ id, name: `P${id}`, birthDay: day, birthMonth: month, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true });
 const janvier = person(1, 12, 1);
 const sansDate = person(2, null, null);
-const idea = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'x', status: 'idea', occasion: null, year: null, date: null, price: null, place: null, link: null, note: null, rating: null, customId: null, createdAt: 0, ...o });
+const idea = (o: Partial<Gift>): Gift => ({ id: 1, personIds: [1], title: 'x', status: 'idea', occasion: null, year: null, date: null, price: null, place: null, link: null, note: null, rating: null, customId: null, ownerId: 0, withIds: [], createdAt: 0, ...o });
 const TODAY = '2026-12-04';
 
 test('yearFor : la prochaine fois que tombe l’occasion', () => {

@@ -22,7 +22,12 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
   const names = useNames();
   const occasionName = useOccasionName();
   const customs = useApp((s) => s.customs);
+  const me = useApp((s) => s.me);
+  const accounts = useApp((s) => s.accounts);
   const g = seed.gift;
+  // Only the account that noted a gift chooses who it is made with.
+  const mine = !g || !me || g.ownerId === me.id;
+  const [withIds, setWithIds] = useState<number[]>(g?.withIds ?? []);
   const thisYear = Number(today.slice(0, 4));
   const firstIds = seed.personIds ?? g?.personIds ?? (people.length === 1 ? [people[0].id] : []);
   const firstStatus = seed.status ?? g?.status ?? 'bought';
@@ -81,7 +86,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
     id: g?.id ?? 0, createdAt: 0, personIds, title, status, occasion: occasion || null,
     year: custom ? Number(year) : occasion === 'treat' ? Number(date.slice(0, 4)) : occasion ? Number(year) : null,
     date: custom ? (Number(year) >= 2000 && Number(year) <= 2100 ? customDateIn(custom, Number(year)) : null) : occasion === 'treat' ? date : null,
-    price: null, place: null, link: null, note: null, rating, customId: custom ? custom.id : null,
+    price: null, place: null, link: null, note: null, rating, customId: custom ? custom.id : null, ownerId: g?.ownerId ?? 0, withIds,
   };
   // The link as it will be saved, to open it straight from the form.
   const href = cleanLink(link);
@@ -97,7 +102,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
     try {
       await appStore.getState().saveGift({
         title, personIds, status, occasion: draft.occasion, year: draft.year, date: draft.date, customId: draft.customId,
-        price: p, place: place || null, link: link.trim() || null, note: note || null, ...(given ? { rating } : {}),
+        price: p, place: place || null, link: link.trim() || null, note: note || null, ...(given ? { rating } : {}), ...(me && mine ? { withIds } : {}),
       }, g?.id);
       close();
     } catch (err) {
@@ -127,6 +132,16 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
             {people.length === 0 && <span className="muted">{t.form.addPersonFirst}</span>}
           </div>
         </fieldset>
+        {me && mine && accounts.length > 0 && (
+          <fieldset>
+            <legend>{t.account.with}</legend>
+            <div className="chips">
+              {accounts.map((a) => <button type="button" key={a.id} className="chip" aria-pressed={withIds.includes(a.id)} onClick={() => setWithIds(withIds.includes(a.id) ? withIds.filter((x) => x !== a.id) : [...withIds, a.id])}>{a.name}</button>)}
+            </div>
+            <p className="muted hint" style={{ margin: '6px 0 0' }}>{t.account.withHint}</p>
+          </fieldset>
+        )}
+        {me && !mine && <p className="note" style={{ margin: 0 }}>{t.account.notedBy(accounts.find((a) => a.id === g!.ownerId)?.name ?? '?')}</p>}
         <div className="seg" role="group" aria-label={t.form.status}>
           <button type="button" aria-pressed={status === 'idea'} onClick={() => pickStatus('idea')}>{t.form.idea}</button>
           <button type="button" aria-pressed={status === 'bought'} onClick={() => pickStatus('bought')}>{t.form.bought}</button>

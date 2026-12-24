@@ -43,6 +43,10 @@ const fr = {
   receivedTitle: 'Donne un nom à ce cadeau reçu.',
   receivedWho: 'Choisis qui te l’a offert.',
   receivedGone: 'Ce cadeau reçu n’existe plus.',
+  giftWith: 'Un des comptes choisis pour ce cadeau n’existe pas.',
+  personOthers: (name: string) => `${name} a des cadeaux notés par un autre compte, ou est liée à un autre compte : impossible de la retirer.`,
+  meTaken: 'Cette personne est déjà liée à un autre compte.',
+  signedOut: 'Connecte-toi pour continuer.',
   aiOff: 'L’IA n’est pas configurée : il manque la clé.',
   aiDown: 'L’IA ne répond pas, réessaie plus tard.',
 };
@@ -89,6 +93,10 @@ const en: Messages = {
   receivedTitle: 'Give this received gift a name.',
   receivedWho: 'Pick who gave it to you.',
   receivedGone: 'This received gift no longer exists.',
+  giftWith: 'One of the accounts picked for this gift does not exist.',
+  personOthers: (name) => `${name} has gifts noted by another account, or is linked to another account: they cannot be removed.`,
+  meTaken: 'This person is already linked to another account.',
+  signedOut: 'Sign in to continue.',
   aiOff: 'The AI is not set up: its key is missing.',
   aiDown: 'The AI is not answering, try again later.',
 };

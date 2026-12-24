@@ -22,6 +22,11 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     throw new ApiError(0, t.errors.offline);
   }
   const data = await res.json().catch(() => null);
+  // The session is over (or never started): off to sign in, then back to the app.
+  if (res.status === 401 && data?.error === 'signed_out' && typeof location !== 'undefined') {
+    location.assign(typeof data.loginUrl === 'string' && data.loginUrl.startsWith('/') ? data.loginUrl : '/auth/login');
+    return new Promise<T>(() => {});
+  }
   if (!res.ok) throw new ApiError(res.status, data?.message ?? t.errors.http(res.status));
   return data as T;
 }
@@ -48,6 +53,7 @@ export const api = {
   addReceived: (r: ReceivedInput) => call<Received>('POST', '/api/received', r),
   patchReceived: (id: number, r: ReceivedInput) => call<Received>('PATCH', `/api/received/${id}`, r),
   deleteReceived: (id: number) => call<{ ok: true }>('DELETE', `/api/received/${id}`),
+  setMe: (personId: number | null) => call<State>('PATCH', '/api/me', { personId }),
   setCurrency: (currency: string) => call<{ currency: string }>('PATCH', '/api/settings', { currency }),
   ideas: (req: IdeaRequest) => call<{ ideas: Idea[] }>('POST', '/api/ideas', req),
   savedIdeas: (personId: number) => call<SavedIdeas>('GET', `/api/ideas/${personId}`),

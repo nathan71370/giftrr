@@ -40,6 +40,13 @@ export function useOccasionName(): (g: Gift) => string {
   return (g) => customs.find((c) => c.id === g.customId)?.name ?? (g.occasion ? t.occasion[g.occasion] : '');
 }
 
+/** The other accounts a gift is made with (the one that noted it included), by name; empty for a gift of one's own. */
+export function useMadeWith(): (g: Gift) => string {
+  const me = useApp((s) => s.me);
+  const accounts = useApp((s) => s.accounts);
+  return (g) => (me ? joinNames(accounts.filter((a) => a.id === g.ownerId || g.withIds.includes(a.id)).map((a) => a.name)) : '');
+}
+
 /** Les prénoms des destinataires ; `except` retire celui dont on regarde déjà la page. */
 export function useNames(): (ids: number[], except?: number) => string {
   const people = useApp((s) => s.people);
@@ -53,6 +60,7 @@ export function GiftLine({ gift, forPerson, showOccasion, showYear }: { gift: Gi
   const names = useNames();
   const mask = useMask();
   const occasionName = useOccasionName();
+  const madeWith = useMadeWith()(gift);
   const date = giftDate(gift, people);
   if (mask.gift(gift)) {
     // Ni titre, ni prix, ni note, et rien à ouvrir : seulement la date et pour qui.
@@ -72,6 +80,7 @@ export function GiftLine({ gift, forPerson, showOccasion, showYear }: { gift: Gi
   if ((showOccasion && gift.occasion) || gift.customId !== null) bits.push(occasionName(gift));
   if (gift.status === 'idea') bits.push(t.gift.idea);
   else if (date && date > today) bits.push(t.gift.notGivenYet);
+  if (madeWith) bits.push(t.account.madeWith(madeWith));
   if (gift.place) bits.push(gift.place);
   return (
     <li className={showYear ? 'line line-dated' : 'line'}>

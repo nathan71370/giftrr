@@ -3,6 +3,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Context, Hono } from 'hono';
 import type { DatabaseSync } from 'node:sqlite';
+import { viewerOf } from './accounts.ts';
 import { body, fail, readState, text, type Ctx } from './app.ts';
 import { ageAt, fold, giftDate, isGiven, listNames } from './occasions.ts';
 import { langOf, MESSAGES } from './messages.ts';
@@ -177,8 +178,8 @@ export function providerOf(apiKey: string, asked?: string): LlmProvider {
 const NOTHING_SAVED: SavedIdeas = { ideas: [], occasion: null, budget: null, hint: null, at: null };
 
 /** The last ideas suggested for this person, as they were shown. */
-export function savedIdeas(db: DatabaseSync, personId: number): SavedIdeas {
-  const row = db.prepare('SELECT occasion, budget, hint, ideas, created_at AS at FROM suggestions WHERE person_id = ?').get(personId) as { occasion: Occasion | null; budget: number | null; hint: string | null; ideas: string; at: number } | undefined;
+export function savedIdeas(db: DatabaseSync, personId: number, me: number = 0): SavedIdeas {
+  const row = db.prepare('SELECT occasion, budget, hint, ideas, created_at AS at FROM suggestions WHERE account_id = ? AND person_id = ?').get(me, personId) as { occasion: Occasion | null; budget: number | null; hint: string | null; ideas: string; at: number } | undefined;
   if (!row) return NOTHING_SAVED;
   try {
     return { ...row, ideas: cleanIdeas(JSON.parse(row.ideas), []) };
@@ -196,12 +197,12 @@ export function registerIdeas(app: Hono, ctx: Ctx): void {
   // What the AI suggested last time for this person: the page shows it again without asking the AI.
   app.get('/api/ideas/:personId', (c) => {
     const id = personOf(c);
-    return id === null ? fail(c, 404, 'introuvable', MESSAGES[langOf(c)].personGone) : c.json(savedIdeas(ctx.db, id));
+    return id === null ? fail(c, 404, 'introuvable', MESSAGES[langOf(c)].personGone) : c.json(savedIdeas(ctx.db, id, viewerOf(c).id));
   });
   app.delete('/api/ideas/:personId', (c) => {
     const id = personOf(c);
     if (id === null) return fail(c, 404, 'introuvable', MESSAGES[langOf(c)].personGone);
-    ctx.db.prepare('DELETE FROM suggestions WHERE person_id = ?').run(id);
+    ctx.db.prepare('DELETE FROM suggestions WHERE account_id = ? AND person_id = ?').run(viewerOf(c).id, id);
     return c.json({ ok: true });
   });
 
@@ -209,7 +210,9 @@ export function registerIdeas(app: Hono, ctx: Ctx): void {
     const b = await body(c);
     const lang = langOf(c);
     const m = MESSAGES[lang];
-    const state = readState(ctx);
+    const me = viewerOf(c);
+    // Only what this account sees goes to the AI.
+    const state = readState(ctx, me);
     const person = state.people.find((p) => p.id === b.personId);
     if (!person) return fail(c, 404, 'introuvable', m.personGone);
     if (!person.giftTracking) return fail(c, 400, 'invalide', m.giftNoTracking(person.name));
@@ -231,8 +234,8 @@ export function registerIdeas(app: Hono, ctx: Ctx): void {
     const ideas = cleanIdeas(raw, known);
     // Kept for the next visit; an answer with nothing usable leaves the previous ideas in place.
     if (ideas.length > 0) {
-      ctx.db.prepare('INSERT INTO suggestions (person_id, occasion, budget, hint, ideas, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET occasion = excluded.occasion, budget = excluded.budget, hint = excluded.hint, ideas = excluded.ideas, created_at = excluded.created_at')
-        .run(person.id, req.occasion ?? null, req.budget ?? null, req.hint ?? null, JSON.stringify(ideas), ctx.now());
+      ctx.db.prepare('INSERT INTO suggestions (account_id, person_id, occasion, budget, hint, ideas, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(account_id, person_id) DO UPDATE SET occasion = excluded.occasion, budget = excluded.budget, hint = excluded.hint, ideas = excluded.ideas, created_at = excluded.created_at')
+        .run(me.id, person.id, req.occasion ?? null, req.budget ?? null, req.hint ?? null, JSON.stringify(ideas), ctx.now());
     }
     return c.json({ ideas });
   });

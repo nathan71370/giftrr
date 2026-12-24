@@ -7,10 +7,10 @@ import type { Gift } from './types.ts';
 
 setLang('fr');
 
-const gift: Gift = { id: 1, personIds: [1], title: 'Sac', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: 120, place: null, link: null, note: null, rating: null, customId: null, createdAt: 0 };
+const gift: Gift = { id: 1, personIds: [1], title: 'Sac', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: 120, place: null, link: null, note: null, rating: null, customId: null, ownerId: 0, withIds: [], createdAt: 0 };
 const fakeApi = (over: Partial<Api>): Api => ({
-  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true }], gifts: [gift], budgets: [], customs: [], received: [], today: '2026-12-04', ai: false, currency: 'EUR' }),
-  addPerson: vi.fn(), patchPerson: vi.fn(), deletePerson: vi.fn(), addGift: vi.fn(), patchGift: vi.fn(), deleteGift: vi.fn(), setCurrency: vi.fn(), setBudgets: vi.fn(), addCustom: vi.fn(), patchCustom: vi.fn(), deleteCustom: vi.fn(), addReceived: vi.fn(), patchReceived: vi.fn(), deleteReceived: vi.fn(), ideas: vi.fn(), savedIdeas: vi.fn(), clearIdeas: vi.fn(),
+  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true }], gifts: [gift], budgets: [], customs: [], received: [], today: '2026-12-04', ai: false, currency: 'EUR', me: null, accounts: [] }),
+  addPerson: vi.fn(), patchPerson: vi.fn(), deletePerson: vi.fn(), addGift: vi.fn(), patchGift: vi.fn(), deleteGift: vi.fn(), setCurrency: vi.fn(), setBudgets: vi.fn(), addCustom: vi.fn(), patchCustom: vi.fn(), deleteCustom: vi.fn(), addReceived: vi.fn(), patchReceived: vi.fn(), deleteReceived: vi.fn(), setMe: vi.fn(), ideas: vi.fn(), savedIdeas: vi.fn(), clearIdeas: vi.fn(),
   ...over,
 } as Api);
 
@@ -67,4 +67,16 @@ test('saveCurrency : la devise du serveur s’applique aux prix affichés', asyn
   expect(store.getState().currency).toBe('USD');
   expect(formatPrice(45).replace(/\s/g, ' ')).toBe('45 $');
   await store.getState().saveCurrency('EUR');
+});
+
+test('one never prepares a gift for oneself: the person one is leaves the gift tracking', async () => {
+  const base = await fakeApi({}).state();
+  const marc = { ...base.people[0], id: 2, name: 'Marc' };
+  const signedIn = { ...base, people: [...base.people, marc], me: { id: 7, name: 'Camille', admin: false, personId: 1, accountHref: null } };
+  const store = createAppStore(fakeApi({ state: async () => signedIn, setMe: async () => ({ ...signedIn, me: { ...signedIn.me, personId: null } }) }));
+  await store.getState().load();
+  expect(store.getState().people.map((p) => p.name)).toEqual(['Marc']);
+  expect(store.getState().everyone).toHaveLength(2);
+  await store.getState().saveMe(null);
+  expect(store.getState().people.map((p) => p.name)).toEqual(['Camille', 'Marc']);
 });
