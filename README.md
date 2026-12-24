@@ -25,6 +25,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Your own occasions**: Valentine's Day, Mother's Day, a wedding anniversary… create an occasion that comes back every year, on a fixed date or on a day such as "the last Sunday of May", for one or several people. It shows up in Upcoming just like Christmas.
 - **Idea or bought**: each person has an idea box; one click on "Bought" files the idea under their next occasion.
 - **Product link**: paste the address of the product page on an idea or a gift, and open it again in one click on the day you buy.
+- **Share to Giftrr**: on Android, with the app installed, "Share" a product page to Giftrr and the idea form opens with the name and the link filled in; only the person is left to pick.
 - **Already given**: while you type an idea, Giftrr warns you when a gift with a close name was already given to that person, and says when.
 - **Gifts received**: note what each person gave you and for which occasion; their page then shows both ways, handy when you look for an idea.
 - **A score out of 10** once the gift has been given, to remember what went down well.

@@ -8,7 +8,7 @@ export const appStore = createAppStore(api);
 export const useApp = <T,>(pick: (s: AppState) => T): T => useStore(appStore, pick);
 
 /** Ce avec quoi s'ouvre le formulaire d'un cadeau : un cadeau existant, ou des valeurs de départ. */
-export type GiftSeed = { gift?: Gift; personIds?: number[]; status?: 'idea' | 'bought'; occasion?: Occasion | null; year?: number | null; date?: string | null; /** an occasion of one's own */ customId?: number | null };
+export type GiftSeed = { gift?: Gift; personIds?: number[]; status?: 'idea' | 'bought'; occasion?: Occasion | null; year?: number | null; date?: string | null; /** an occasion of one's own */ customId?: number | null; /** a name and a product link to start from (shared from the phone) */ title?: string; link?: string };
 
 /** The budgets being set: one occasion, and the people of its card. */
 export type BudgetSeed = { occasion: YearlyOccasion; personIds: number[]; title: string };

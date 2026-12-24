@@ -10,9 +10,12 @@ import { People, PersonPage } from './screens/People.tsx';
 import { BudgetPop, CustomSheet, GiftSheet, PersonSheet, RatingPop, ReceivedSheet } from './screens/Sheets.tsx';
 import { Upcoming } from './screens/Upcoming.tsx';
 import { Years } from './screens/Years.tsx';
+import { takeShared } from './share.ts';
 import { appStore, closeAll, openGift, uiStore, useApp, useUi } from './state.ts';
 
 const theme = createTheme('giftrr');
+// A product page shared to the installed app: read before anything else changes the address.
+let shared = takeShared();
 
 const ICONS: Record<string, React.ReactNode> = {
   upcoming: <><rect x="3" y="4.5" width="15" height="12.5" rx="2.5" /><path d="M3 8.5h15M7 2.5v4M14 2.5v4" /></>,
@@ -74,6 +77,12 @@ export function App() {
     const t = setTimeout(() => appStore.getState().clearError(), 6000);
     return () => clearTimeout(t);
   }, [error]);
+  // Something was shared to the app: the idea form opens with the name and the link, only the person is left to pick.
+  useEffect(() => {
+    if (!loaded || !today || !shared) return;
+    openGift({ status: 'idea', title: shared.title, link: shared.link });
+    shared = null;
+  }, [loaded, today]);
   // Changer d'écran referme ce qui est ouvert par-dessus.
   useEffect(() => { closeAll(); }, [route]);
 

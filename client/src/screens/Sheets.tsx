@@ -37,7 +37,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
     return String(o === 'birthday' || o === 'christmas' ? yearFor(o, person(ids), today) : thisYear);
   };
   const [personIds, setPersonIds] = useState<number[]>(firstIds);
-  const [title, setTitle] = useState(g?.title ?? '');
+  const [title, setTitle] = useState(seed.title ?? g?.title ?? '');
   const [status, setStatus] = useState<'idea' | 'bought'>(firstStatus);
   const [occasion, setOccasion] = useState<Occasion | ''>(firstOccasion);
   // An occasion of one's own: the gift is filed as a "treat" on the day that occasion falls on, that year.
@@ -48,7 +48,7 @@ export function GiftSheet({ seed }: { seed: GiftSeed }) {
   const [date, setDate] = useState(seed.date ?? g?.date ?? today);
   const [price, setPrice] = useState(g?.price !== null && g?.price !== undefined ? priceInput(g.price) : '');
   const [place, setPlace] = useState(g?.place ?? '');
-  const [link, setLink] = useState(g?.link ?? '');
+  const [link, setLink] = useState(seed.link ?? g?.link ?? '');
   const [note, setNote] = useState(g?.note ?? '');
   const [rating, setRating] = useState<number | null>(g?.rating ?? null);
   const [error, setError] = useState<string | null>(null);
