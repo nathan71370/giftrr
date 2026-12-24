@@ -1,8 +1,8 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { Api, BudgetInput, CustomInput, GiftInput, PersonInput } from './api.ts';
+import type { Api, BudgetInput, CustomInput, GiftInput, PersonInput, ReceivedInput } from './api.ts';
 import { lang, t } from './i18n.ts';
 import { setCurrency } from './labels.ts';
-import { tracked, type Budget, type CustomOccasion, type Gift, type Person } from './types.ts';
+import { tracked, type Budget, type CustomOccasion, type Gift, type Person, type Received } from './types.ts';
 
 export type AppState = {
   /** le suivi des cadeaux : les personnes suivies, et leurs cadeaux. C'est ce que lisent les écrans de cadeaux. */
@@ -16,6 +16,8 @@ export type AppState = {
   budgets: Budget[];
   /** occasions of one's own, coming back every year */
   customs: CustomOccasion[];
+  /** gifts one received, most recent year first */
+  received: Received[];
   today: string;
   ai: boolean;
   /** devise des prix, partagée par tous les appareils */
@@ -32,6 +34,9 @@ export type AppState = {
   /** Creates or changes an occasion of one's own. Throws the server's error: the form shows it. */
   saveCustom(input: CustomInput, id?: number): Promise<void>;
   removeCustom(id: number): Promise<void>;
+  /** Creates or changes a gift one received. Throws the server's error: the form shows it. */
+  saveReceived(input: ReceivedInput, id?: number): Promise<void>;
+  removeReceived(id: number): Promise<void>;
   /** Note un cadeau : l'écran change tout de suite, et revient en arrière si l'enregistrement échoue. */
   rate(id: number, rating: number | null): Promise<void>;
   removeGift(id: number): Promise<void>;
@@ -49,13 +54,13 @@ export function createAppStore(api: Api): StoreApi<AppState> {
   return createStore<AppState>((set, get) => {
     const putGift = (g: Gift) => set(scoped(get().everyone, get().allGifts.some((x) => x.id === g.id) ? get().allGifts.map((x) => (x.id === g.id ? g : x)) : [...get().allGifts, g]));
     return {
-      people: [], gifts: [], everyone: [], allGifts: [], budgets: [], customs: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
+      people: [], gifts: [], everyone: [], allGifts: [], budgets: [], customs: [], received: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
       async load() {
         try {
           const state = await api.state();
           // Avant d'afficher : les prix se rédigent dans cette devise.
           setCurrency(state.currency);
-          set({ ...state, customs: state.customs ?? [], ...scoped(state.people, state.gifts), loaded: true });
+          set({ ...state, customs: state.customs ?? [], received: state.received ?? [], ...scoped(state.people, state.gifts), loaded: true });
         } catch {
           set({ loaded: true, error: t.errors.load });
         }
@@ -85,6 +90,19 @@ export function createAppStore(api: Api): StoreApi<AppState> {
           await get().load();
         } catch {
           set({ error: t.errors.removeCustom });
+        }
+      },
+      async saveReceived(input, id) {
+        const r = id === undefined ? await api.addReceived(input) : await api.patchReceived(id, input);
+        set({ received: [...get().received.filter((x) => x.id !== r.id), r].sort((a, b) => b.year - a.year || b.id - a.id) });
+      },
+      async removeReceived(id) {
+        const before = get().received;
+        set({ received: before.filter((x) => x.id !== id) });
+        try {
+          await api.deleteReceived(id);
+        } catch {
+          set({ received: before, error: t.errors.removeReceived });
         }
       },
       async rate(id, rating) {

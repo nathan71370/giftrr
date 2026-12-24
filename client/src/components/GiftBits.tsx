@@ -1,7 +1,7 @@
 import { t } from '../i18n.ts';
 import { formatDate, formatDateYear, formatPrice, formatRating, linkHost, names as joinNames } from '../labels.ts';
-import { openGift, openRating, useApp, useUi } from '../state.ts';
-import { giftDate, isGiven, type Gift } from '../types.ts';
+import { openGift, openRating, openReceived, useApp, useUi } from '../state.ts';
+import { giftDate, isGiven, type Gift, type Received } from '../types.ts';
 
 /**
  * Le mode masqué : une personne masquée (et pas dévoilée sur cet appareil) cache ses cadeaux,
@@ -83,5 +83,27 @@ export function GiftLine({ gift, forPerson, showOccasion, showYear }: { gift: Gi
       <span className="line-price">{gift.price !== null ? formatPrice(gift.price) : ''}</span>
       <span className="line-end"><LinkOut gift={gift} /><RatingBadge gift={gift} /></span>
     </li>
+  );
+}
+
+/** The gifts a person gave, most recent first: the year, the gift, the occasion and who gave it with them. */
+export function ReceivedLines({ list, from }: { list: Received[]; /** the person whose page this is: their name is not repeated */ from: number }) {
+  const everyone = useApp((s) => s.everyone);
+  return (
+    <ul className="lines">
+      {list.map((r) => {
+        const others = joinNames(everyone.filter((p) => r.personIds.includes(p.id) && p.id !== from).map((p) => p.name));
+        const bits = [t.received.occasion[r.occasion], others ? t.received.with(others) : '', r.note ?? ''].filter(Boolean);
+        return (
+          <li key={r.id} className="line line-received">
+            <span className="line-date">{r.year}</span>
+            <button type="button" className="line-main" onClick={() => openReceived({ item: r })}>
+              <b>{r.title}</b>
+              <small>{bits.join(' · ')}</small>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

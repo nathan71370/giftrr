@@ -10,6 +10,7 @@ import { handleMcpRequest } from './mcp.ts';
 import { messagesFor } from './messages.ts';
 import { DEFAULT_TIME_ZONE, todayIn } from './occasions.ts';
 import { allPeople, registerPeople } from './people.ts';
+import { allReceived, registerReceived } from './received.ts';
 import { DEFAULT_CURRENCY, validCurrency, type State } from './types.ts';
 
 export interface AppOptions {
@@ -50,7 +51,7 @@ export function currencyOf(ctx: Ctx): string {
 }
 
 export function readState(ctx: Ctx): State {
-  return { people: allPeople(ctx.db), gifts: allGifts(ctx.db), budgets: allBudgets(ctx.db), customs: allCustoms(ctx.db), today: ctx.today(), ai: !!ctx.ideas, currency: currencyOf(ctx) };
+  return { people: allPeople(ctx.db), gifts: allGifts(ctx.db), budgets: allBudgets(ctx.db), customs: allCustoms(ctx.db), received: allReceived(ctx.db), today: ctx.today(), ai: !!ctx.ideas, currency: currencyOf(ctx) };
 }
 
 /**
@@ -88,7 +89,7 @@ export function createApp(opts: AppOptions): Hono {
   app.get('/api/export', (c) => {
     const s = readState(ctx);
     c.header('Content-Disposition', `attachment; filename="giftrr-${s.today}.json"`);
-    return c.json({ exportedAt: new Date(now()).toISOString(), currency: s.currency, people: s.people, gifts: s.gifts, budgets: s.budgets, customs: s.customs });
+    return c.json({ exportedAt: new Date(now()).toISOString(), currency: s.currency, people: s.people, gifts: s.gifts, budgets: s.budgets, customs: s.customs, received: s.received });
   });
   // Changer de devise ne convertit rien : seuls le symbole et l'écriture des prix changent.
   app.patch('/api/settings', async (c) => {
@@ -103,6 +104,7 @@ export function createApp(opts: AppOptions): Hono {
   registerBirthdays(app, ctx);
   registerBudgets(app, ctx);
   registerCustoms(app, ctx);
+  registerReceived(app, ctx);
   app.all('/api/*', (c) => c.json({ error: 'introuvable', message: messagesFor(c).notFound }, 404));
 
   // Le serveur MCP : les mêmes données, pour un assistant. Protégé par son jeton, contrairement au reste.

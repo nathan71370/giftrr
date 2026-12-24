@@ -82,6 +82,7 @@ export function registerPeople(app: Hono, { db, now }: Ctx): void {
       db.prepare('DELETE FROM people WHERE id = ?').run(id);
       // Un cadeau commun survit avec les autres ; un cadeau qui n'a plus personne disparaît.
       db.exec('DELETE FROM gifts WHERE id NOT IN (SELECT gift_id FROM gift_people)');
+      db.exec('DELETE FROM received WHERE id NOT IN (SELECT received_id FROM received_people)');
       // The same goes for an occasion of one's own.
       db.exec('DELETE FROM custom_occasions WHERE id NOT IN (SELECT custom_id FROM custom_occasion_people)');
       db.exec('COMMIT');

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { GiftLine, LinkOut, useMask } from '../components/GiftBits.tsx';
+import { GiftLine, LinkOut, ReceivedLines, useMask } from '../components/GiftBits.tsx';
 import { buyWhen, defaultWhen } from '../giftForm.ts';
 import { t } from '../i18n.ts';
 import { formatDate, formatDayMonth, formatPrice, formatRating, inDays } from '../labels.ts';
-import { appStore, openGift, openPerson, reveal, useApp } from '../state.ts';
+import { appStore, openGift, openPerson, openReceived, reveal, useApp } from '../state.ts';
 import { ageAt, average, daysUntil, giftDate, isGiven, meanRating, nextBirthday, OCCASIONS, sumPrices, type Gift, type Person } from '../types.ts';
 
 // Le regroupement choisi sur la page d'une personne est gardé sur cet appareil.
@@ -88,6 +88,7 @@ export function PersonPage({ id }: { id: number }) {
   const gifts = useApp((s) => s.gifts);
   const today = useApp((s) => s.today);
   const mask = useMask();
+  const received = useApp((s) => s.received).filter((r) => r.personIds.includes(id));
   const [group, setGroup] = useState<Group>(storedGroup);
   const pickGroup = (g: Group) => { setGroup(g); try { localStorage.setItem(GROUP_KEY, g); } catch { /* navigation privée */ } };
   const birthdayOnly = useApp((s) => s.everyone.find((x) => x.id === id && !x.giftTracking));
@@ -199,6 +200,11 @@ export function PersonPage({ id }: { id: number }) {
       })}
         </>
       )}
+      {/* The other way round: what this person gave. Not part of the hidden mode, they know what they gave. */}
+      <section className="surface-block">
+        <div className="block-head"><h2>{t.received.title(p.name)}</h2><button type="button" className="link" onClick={() => openReceived({ personIds: [id] })}>{t.received.add}</button></div>
+        {received.length === 0 ? <p className="muted">{t.received.hint(p.name)}</p> : <ReceivedLines list={received} from={id} />}
+      </section>
       <p className="muted hint untrack"><button type="button" className="link" onClick={() => setTracking(p, false).then(() => { location.hash = '#/personnes'; })}>{t.people.untrack}</button> · {t.people.untrackHint}</p>
     </div>
   );

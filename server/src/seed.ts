@@ -64,4 +64,12 @@ for (const { rating, ...g } of gifts) {
   const id = await post('/api/gifts', { status: 'bought', ...g });
   if (rating !== undefined) await patch(id, { rating });
 }
+// What they gave: the other way round, shown on each person's page.
+const received = [
+  { title: say('Montre de randonnée', 'Hiking watch'), personIds: [camille], occasion: 'christmas', year: 2025, note: say('Portée tous les jours.', 'Worn every day.') },
+  { title: say('Livre de recettes italiennes', 'Italian cookbook'), personIds: [camille], occasion: 'birthday', year: 2026 },
+  { title: say('Machine à café', 'Coffee machine'), personIds: [jo, marc], occasion: 'christmas', year: 2025 },
+  { title: say('Pull en laine', 'Woollen jumper'), personIds: [jo], occasion: 'birthday', year: 2025 },
+];
+for (const r of received) await post('/api/received', r);
 console.log(`Demo installed: 5 people, ${birthdayOnly.length} birthday-only people, ${gifts.length} gifts.`);

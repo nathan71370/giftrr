@@ -40,6 +40,9 @@ const fr = {
   customDate: 'Indique quand tombe cette occasion : un jour et un mois, ou par exemple le dernier dimanche d’un mois.',
   customGone: 'Cette occasion n’existe plus.',
   customNotFor: (name: string, occasion: string) => `${name} ne fait pas partie de l’occasion « ${occasion} ».`,
+  receivedTitle: 'Donne un nom à ce cadeau reçu.',
+  receivedWho: 'Choisis qui te l’a offert.',
+  receivedGone: 'Ce cadeau reçu n’existe plus.',
   aiOff: 'L’IA n’est pas configurée : il manque la clé.',
   aiDown: 'L’IA ne répond pas, réessaie plus tard.',
 };
@@ -83,6 +86,9 @@ const en: Messages = {
   customDate: 'Say when this occasion falls: a day and a month, or for example the last Sunday of a month.',
   customGone: 'This occasion no longer exists.',
   customNotFor: (name, occasion) => `${name} is not part of the occasion “${occasion}”.`,
+  receivedTitle: 'Give this received gift a name.',
+  receivedWho: 'Pick who gave it to you.',
+  receivedGone: 'This received gift no longer exists.',
   aiOff: 'The AI is not set up: its key is missing.',
   aiDown: 'The AI is not answering, try again later.',
 };

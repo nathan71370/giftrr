@@ -26,6 +26,7 @@ What is already bought for each birthday and for Christmas, what was a hit and w
 - **Idea or bought**: each person has an idea box; one click on "Bought" files the idea under their next occasion.
 - **Product link**: paste the address of the product page on an idea or a gift, and open it again in one click on the day you buy.
 - **Already given**: while you type an idea, Giftrr warns you when a gift with a close name was already given to that person, and says when.
+- **Gifts received**: note what each person gave you and for which occasion; their page then shows both ways, handy when you look for an idea.
 - **A score out of 10** once the gift has been given, to remember what went down well.
 - **Shared gifts**: a gift can be for several people; it shows up for each of them and its price is counted once.
 - **Year by year**: the total spent and every gift, grouped by occasion, with filters by person and by occasion.

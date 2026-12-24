@@ -60,13 +60,28 @@ export type CustomOccasion = {
   personIds: number[];
 };
 
+/**
+ * A gift one received: who gave it (several people for a gift given together), for which occasion
+ * ("birthday" is one's own birthday, "treat" is no occasion in particular) and in which year.
+ */
+export type Received = {
+  id: number;
+  /** who gave it */
+  personIds: number[];
+  title: string;
+  occasion: Occasion;
+  year: number;
+  note: string | null;
+  createdAt: number;
+};
+
 /** The occasions that come back every year: the ones a budget can be set for. */
 export type YearlyOccasion = Exclude<Occasion, 'treat'>;
 export const YEARLY_OCCASIONS: YearlyOccasion[] = ['birthday', 'christmas'];
 /** What one plans to spend on a person for an occasion, every year. */
 export type Budget = { personId: number; occasion: YearlyOccasion; amount: number };
 
-export type State = { people: Person[]; gifts: Gift[]; budgets: Budget[]; /** occasions of one's own */ customs: CustomOccasion[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string };
+export type State = { people: Person[]; gifts: Gift[]; budgets: Budget[]; /** occasions of one's own */ customs: CustomOccasion[]; /** gifts one received */ received: Received[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string };
 
 export const DEFAULT_CURRENCY = 'EUR';
 /** Vrai pour un code de devise que l'affichage sait écrire (« EUR », « usd » non : majuscules attendues). */

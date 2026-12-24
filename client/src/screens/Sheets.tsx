@@ -5,7 +5,7 @@ import { Pop, Sheet } from '../components/Sheet.tsx';
 import { lang, t } from '../i18n.ts';
 import { formatDateLong, formatPrice, months, parsePrice, priceInput, weekdays } from '../labels.ts';
 import { go } from '../nav.ts';
-import { appStore, closeAll, uiStore, useApp, type BudgetSeed, type GiftSeed } from '../state.ts';
+import { appStore, closeAll, uiStore, useApp, type BudgetSeed, type GiftSeed, type ReceivedSeed } from '../state.ts';
 import { useMask, useNames, useOccasionName } from '../components/GiftBits.tsx';
 import { defaultWhen, yearFor } from '../giftForm.ts';
 import { alreadyGiven } from '../similar.ts';
@@ -307,6 +307,65 @@ export function CustomSheet({ id }: { id: number | 'new' }) {
         <div className="form-actions">
           <button type="submit" className="btn" disabled={busy}>{t.form.save}</button>
           {c && <button type="button" className="link danger" onClick={remove}>{t.custom.remove}</button>}
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
+/** A gift one received: what, from whom, for which occasion and in which year. */
+export function ReceivedSheet({ seed }: { seed: ReceivedSeed }) {
+  const everyone = useApp((s) => s.everyone);
+  const today = useApp((s) => s.today);
+  const r = seed.item;
+  // People with gift tracking, plus anyone who already gave this one.
+  const people = everyone.filter((p) => p.giftTracking || r?.personIds.includes(p.id));
+  const [personIds, setPersonIds] = useState<number[]>(seed.personIds ?? r?.personIds ?? []);
+  const [title, setTitle] = useState(r?.title ?? '');
+  const [occasion, setOccasion] = useState<Occasion>(r?.occasion ?? 'christmas');
+  const [year, setYear] = useState(String(r?.year ?? today.slice(0, 4)));
+  const [note, setNote] = useState(r?.note ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const close = useCallback(() => closeAll(), []);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      await appStore.getState().saveReceived({ title, personIds, occasion, year: Number(year), note: note || null }, r?.id);
+      close();
+    } catch (err) {
+      setError(message(err));
+      setBusy(false);
+    }
+  };
+  const remove = () => {
+    if (!r || !confirm(t.received.confirm(r.title))) return;
+    void appStore.getState().removeReceived(r.id);
+    close();
+  };
+
+  return (
+    <Sheet title={r ? t.received.edit : t.received.new} onClose={close}>
+      <form className="form" onSubmit={save}>
+        <label><span>{t.received.gift}</span><input className="field" autoFocus={!r} required maxLength={120} placeholder={t.received.giftExample} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <fieldset>
+          <legend>{t.received.who} {personIds.length > 1 && <span className="muted">· {t.received.together}</span>}</legend>
+          <div className="chips">
+            {people.map((p) => <button type="button" key={p.id} className="chip" aria-pressed={personIds.includes(p.id)} onClick={() => setPersonIds(personIds.includes(p.id) ? personIds.filter((x) => x !== p.id) : [...personIds, p.id])}>{p.name}</button>)}
+            {people.length === 0 && <span className="muted">{t.form.addPersonFirst}</span>}
+          </div>
+        </fieldset>
+        <div className="form-row">
+          <label><span>{t.form.occasion}</span><Select value={occasion} onChange={(v) => setOccasion(v as Occasion)} options={OCCASIONS.map((o) => ({ value: o as string, label: t.received.occasion[o] }))} /></label>
+          <label><span>{t.form.year}</span><input className="field" type="number" required min={1950} max={2100} value={year} onChange={(e) => setYear(e.target.value)} /></label>
+        </div>
+        <label><span>{t.form.note}</span><textarea className="textarea" maxLength={2000} style={{ minHeight: 72 }} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="form-actions">
+          <button type="submit" className="btn" disabled={busy}>{t.form.save}</button>
+          {r && <button type="button" className="link danger" onClick={remove}>{t.form.remove}</button>}
         </div>
       </form>
     </Sheet>

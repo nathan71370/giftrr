@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Select } from '@azrodorza/inkrr/react';
 import { api } from '../api.ts';
 import { t } from '../i18n.ts';
-import { useMask } from '../components/GiftBits.tsx';
+import { ReceivedLines, useMask } from '../components/GiftBits.tsx';
 import { formatPrice, parsePrice, priceInput } from '../labels.ts';
 import { go } from '../nav.ts';
 import { appStore, useApp } from '../state.ts';
@@ -13,6 +13,7 @@ export function Ideas({ personId }: { personId?: number }) {
   const today = useApp((s) => s.today);
   const ai = useApp((s) => s.ai);
   const gifts = useApp((s) => s.gifts);
+  const allReceived = useApp((s) => s.received);
   const mask = useMask();
   const person = people.find((p) => p.id === personId) ?? people[0];
   const [occasion, setOccasion] = useState<Occasion | ''>('');
@@ -87,6 +88,7 @@ export function Ideas({ personId }: { personId?: number }) {
   const mine = new Set(gifts.filter((g) => g.personIds.includes(person.id)).map((g) => fold(g.title)));
   const isKept = (idea: Idea) => kept.includes(idea.title) || mine.has(fold(idea.title));
   const suggested = nextOccasion(person, today).occasion;
+  const received = allReceived.filter((r) => r.personIds.includes(person.id));
 
   return (
     <div className="page">
@@ -128,6 +130,12 @@ export function Ideas({ personId }: { personId?: number }) {
             </li>
           ))}
         </ul>
+      )}
+      {received.length > 0 && (
+        <section className="surface-block">
+          <div className="block-head"><h2>{t.received.reminder(person.name)}</h2></div>
+          <ReceivedLines list={received} from={person.id} />
+        </section>
       )}
     </div>
   );

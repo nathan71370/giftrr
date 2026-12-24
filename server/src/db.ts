@@ -72,6 +72,21 @@ export function openDb(path: string): DatabaseSync {
       person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
       PRIMARY KEY (custom_id, person_id)
     );
+    -- A gift one received, from one person or several, with the occasion and the year.
+    CREATE TABLE IF NOT EXISTS received (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      occasion TEXT NOT NULL CHECK (occasion IN ('birthday', 'christmas', 'treat')),
+      year INTEGER NOT NULL,
+      note TEXT,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS received_people (
+      received_id INTEGER NOT NULL REFERENCES received(id) ON DELETE CASCADE,
+      person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+      PRIMARY KEY (received_id, person_id)
+    );
+    CREATE INDEX IF NOT EXISTS received_people_person ON received_people(person_id);
     -- Réglages partagés par tous les appareils (la devise).
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
