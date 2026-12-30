@@ -100,7 +100,7 @@ Everything is optional. Set the variables in the environment or in a `.env` file
 | `LLM_API_KEY` | key for the AI ideas; without it, only the Ideas screen is switched off | none |
 | `LLM_PROVIDER` | `openai` (any OpenAI-compatible service) or `anthropic` (Claude) | guessed from the key |
 | `LLM_BASE_URL` | address of an OpenAI-compatible service (ignored with Claude) | Groq |
-| `LLM_MODEL` | model to use | `openai/gpt-oss-20b`, or `claude-opus-5-5` with Claude |
+| `LLM_MODEL` | model to use | `openai/gpt-oss-20b`, or `claude-opus-5-6` with Claude |
 | `MCP_TOKEN` | token of the MCP server on `/mcp`; without it, the MCP server is switched off | none |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `APP_URL` | sign-in through an OpenID Connect provider, see [Accounts](#accounts); without `OIDC_ISSUER`, no login | none |
 | `BIRTHDAYS_PUBLIC` | with sign-in on, `true` keeps `GET /api/birthdays` readable without a session | off |
@@ -135,7 +135,7 @@ With sign-in on, the MCP server and `GET /api/birthdays` (with the MCP token as 
 
 It works with any service that speaks the OpenAI API: [Groq](https://console.groq.com/keys) (free key, the default), OpenAI, OpenRouter, or an [Ollama](https://ollama.com) at home (`LLM_BASE_URL=http://ollama:11434/v1`, any key).
 
-It also works with [Claude](https://platform.claude.com/): put an Anthropic key (`sk-ant-…`) in `LLM_API_KEY` and Giftrr talks to the Anthropic API directly. `LLM_MODEL` picks the model (`claude-opus-5-5` by default, `claude-haiku-5-5` for a cheaper one).
+It also works with [Claude](https://platform.claude.com/): put an Anthropic key (`sk-ant-…`) in `LLM_API_KEY` and Giftrr talks to the Anthropic API directly. `LLM_MODEL` picks the model (`claude-opus-5-6` by default, `claude-haiku-5-5` for a cheaper one).
 
 On each request, Giftrr sends that service the first name, age, relationship, tastes and gift history of the chosen person, and nothing else. If you do not want anything to leave your network, leave the key empty or point to a local model.
 

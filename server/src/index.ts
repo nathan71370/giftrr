@@ -38,7 +38,7 @@ const llmProvider = llmKey ? providerOf(llmKey, env('LLM_PROVIDER')) : undefined
 const ideas = !llmKey
   ? undefined
   : llmProvider === 'anthropic'
-    ? createAnthropicIdeaMaker({ apiKey: llmKey, model: env('LLM_MODEL') ?? 'claude-opus-5-5' })
+    ? createAnthropicIdeaMaker({ apiKey: llmKey, model: env('LLM_MODEL') ?? 'claude-opus-5-6' })
     : createLlmIdeaMaker({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' });
 const mcpToken = env('MCP_TOKEN');
 // Sign-in through an OpenID Connect provider, when OIDC_ISSUER is set: one account per person (see accounts.ts).

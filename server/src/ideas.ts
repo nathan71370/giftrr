@@ -124,7 +124,7 @@ export function createLlmIdeaMaker({ baseUrl, apiKey, model, fetch: f = fetch, t
 
 export interface AnthropicOptions {
   apiKey: string;
-  /** ex. claude-opus-5-5, claude-haiku-5-5 */
+  /** ex. claude-opus-5-6, claude-haiku-5-5 */
   model: string;
   fetch?: typeof fetch;
   timeoutMs?: number;
