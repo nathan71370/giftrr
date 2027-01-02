@@ -32,6 +32,8 @@ services:
       APP_URL: "${APP_URL:-https://${GIFTRR_HOST}}"
       # With sign-in on, keeps GET /api/birthdays readable without a session (a calendar, a script).
       BIRTHDAYS_PUBLIC: "${BIRTHDAYS_PUBLIC:-}"
+      # Home button in the header, optional: the address of a start page listing your apps.
+      HOME_URL: "${HOME_URL:-}"
     volumes:
       - giftrr-data:/data
     networks:

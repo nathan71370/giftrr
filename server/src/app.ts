@@ -30,10 +30,12 @@ export interface AppOptions {
   signIn?: SignIn;
   /** with sign-in on, keep `GET /api/birthdays` readable without a session, for a calendar or a script on the same network */
   birthdaysPublic?: boolean;
+  /** where the home button of the header leads (a start page listing the apps); no button without it */
+  homeHref?: string;
 }
 
 /** Ce que reçoivent les modules de routes. */
-export type Ctx = { db: DatabaseSync; now: () => number; /** la date du jour, AAAA-MM-JJ, dans le fuseau choisi */ today: () => string; ideas?: IdeaMaker; /** devise de départ */ currency: string; /** sign-in is on: one account per person */ accounts: boolean; /** address of the account page at the sign-in provider */ accountHref: string | null };
+export type Ctx = { db: DatabaseSync; now: () => number; /** la date du jour, AAAA-MM-JJ, dans le fuseau choisi */ today: () => string; ideas?: IdeaMaker; /** devise de départ */ currency: string; /** sign-in is on: one account per person */ accounts: boolean; /** address of the account page at the sign-in provider */ accountHref: string | null; /** where the home button of the header leads */ homeHref: string | null };
 
 export const fail = (c: Context, status: 400 | 403 | 404 | 502 | 503, error: string, message?: string) => c.json({ error, message: message ?? error }, status);
 
@@ -62,6 +64,7 @@ export function readState(ctx: Ctx, viewer: Viewer): State {
     people: allPeople(ctx.db), gifts: giftsFor(ctx.db, me), budgets: allBudgets(ctx.db, me), customs: allCustoms(ctx.db), received: allReceived(ctx.db, me),
     today: ctx.today(), ai: !!ctx.ideas, currency: currencyOf(ctx),
     me: ctx.accounts ? { id: me, name: viewer.name, admin: viewer.admin, personId: personOf(ctx.db, me), accountHref: ctx.accountHref } : null,
+    homeHref: ctx.homeHref,
     accounts: ctx.accounts ? allAccounts(ctx.db).filter((a) => a.id !== me) : [],
   };
 }
@@ -90,7 +93,7 @@ function crossSite(c: Context): boolean {
 export function createApp(opts: AppOptions): Hono {
   const { db, staticDir, now = () => Date.now() } = opts;
   const timeZone = opts.timeZone ?? DEFAULT_TIME_ZONE;
-  const ctx: Ctx = { db, now, today: () => todayIn(now(), timeZone), ideas: opts.ideas, currency: validCurrency(opts.currency) ? opts.currency : DEFAULT_CURRENCY, accounts: !!opts.signIn, accountHref: opts.signIn?.accountHref ?? null };
+  const ctx: Ctx = { db, now, today: () => todayIn(now(), timeZone), ideas: opts.ideas, currency: validCurrency(opts.currency) ? opts.currency : DEFAULT_CURRENCY, accounts: !!opts.signIn, accountHref: opts.signIn?.accountHref ?? null, homeHref: opts.homeHref ?? null };
   const app = new Hono();
   app.get('/api/health', (c) => c.json({ ok: true }));
 

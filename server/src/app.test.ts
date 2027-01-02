@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rig } from './apptest.ts';
+import { as, rig, testSignIn } from './apptest.ts';
 
 test('santé, état vide, route inconnue', async () => {
   const r = rig();
   assert.deepEqual((await r.get('/api/health')).body, { ok: true });
-  assert.deepEqual((await r.get('/api/state')).body, { people: [], gifts: [], budgets: [], customs: [], received: [], today: '2026-12-04', ai: false, currency: 'EUR', me: null, accounts: [] });
+  assert.deepEqual((await r.get('/api/state')).body, { people: [], gifts: [], budgets: [], customs: [], received: [], today: '2026-12-04', ai: false, currency: 'EUR', me: null, homeHref: null, accounts: [] });
   assert.equal((await r.get('/api/nimporte')).status, 404);
+});
+
+test('the home address set for the instance reaches the client, with or without sign-in', async () => {
+  const open = rig({ homeHref: 'https://start.example.com' });
+  const state = (await open.get('/api/state')).body;
+  assert.deepEqual([state.me, state.homeHref], [null, 'https://start.example.com']);
+  const signedIn = rig({ homeHref: 'https://start.example.com', signIn: testSignIn });
+  assert.equal((await as(signedIn, 'u1').get('/api/state')).body.homeHref, 'https://start.example.com');
+  assert.equal((await as(rig({ signIn: testSignIn }), 'u1').get('/api/state')).body.homeHref, null);
 });
 
 test('une écriture venue d’un autre site est refusée, une lecture non', async () => {

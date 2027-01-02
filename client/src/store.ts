@@ -20,6 +20,8 @@ export type AppState = {
   received: Received[];
   /** who is signed in; `null` when Giftrr runs without sign-in */
   me: Me | null;
+  /** where the home button of the header leads; `null`: no button */
+  homeHref: string | null;
   /** the other accounts, to make a gift with them */
   accounts: Account[];
   today: string;
@@ -62,11 +64,11 @@ export function createAppStore(api: Api): StoreApi<AppState> {
     const show = (state: State) => {
       // Avant d'afficher : les prix se rédigent dans cette devise.
       setCurrency(state.currency);
-      set({ ...state, customs: state.customs ?? [], received: state.received ?? [], me: state.me ?? null, accounts: state.accounts ?? [], ...scopedFor(state.people, state.gifts, state.me?.personId ?? null), loaded: true });
+      set({ ...state, customs: state.customs ?? [], received: state.received ?? [], me: state.me ?? null, homeHref: state.homeHref ?? null, accounts: state.accounts ?? [], ...scopedFor(state.people, state.gifts, state.me?.personId ?? null), loaded: true });
     };
     const putGift = (g: Gift) => set(scoped(get().everyone, get().allGifts.some((x) => x.id === g.id) ? get().allGifts.map((x) => (x.id === g.id ? g : x)) : [...get().allGifts, g]));
     return {
-      people: [], gifts: [], everyone: [], allGifts: [], budgets: [], customs: [], received: [], me: null, accounts: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
+      people: [], gifts: [], everyone: [], allGifts: [], budgets: [], customs: [], received: [], me: null, homeHref: null, accounts: [], today: '', ai: false, currency: 'EUR', loaded: false, error: null,
       async load() {
         try {
           show(await api.state());

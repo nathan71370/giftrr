@@ -9,7 +9,7 @@ setLang('fr');
 
 const gift: Gift = { id: 1, personIds: [1], title: 'Sac', status: 'bought', occasion: 'christmas', year: 2025, date: null, price: 120, place: null, link: null, note: null, rating: null, customId: null, ownerId: 0, withIds: [], createdAt: 0 };
 const fakeApi = (over: Partial<Api>): Api => ({
-  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true }], gifts: [gift], budgets: [], customs: [], received: [], today: '2026-12-04', ai: false, currency: 'EUR', me: null, accounts: [] }),
+  state: async () => ({ people: [{ id: 1, name: 'Camille', birthDay: null, birthMonth: null, birthYear: null, relation: null, tastes: null, hidden: false, giftTracking: true }], gifts: [gift], budgets: [], customs: [], received: [], today: '2026-12-04', ai: false, currency: 'EUR', me: null, homeHref: null, accounts: [] }),
   addPerson: vi.fn(), patchPerson: vi.fn(), deletePerson: vi.fn(), addGift: vi.fn(), patchGift: vi.fn(), deleteGift: vi.fn(), setCurrency: vi.fn(), setBudgets: vi.fn(), addCustom: vi.fn(), patchCustom: vi.fn(), deleteCustom: vi.fn(), addReceived: vi.fn(), patchReceived: vi.fn(), deleteReceived: vi.fn(), setMe: vi.fn(), ideas: vi.fn(), savedIdeas: vi.fn(), clearIdeas: vi.fn(),
   ...over,
 } as Api);

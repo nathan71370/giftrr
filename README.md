@@ -103,6 +103,7 @@ Everything is optional. Set the variables in the environment or in a `.env` file
 | `LLM_MODEL` | model to use | `openai/gpt-oss-20b`, or `claude-opus-5-6` with Claude |
 | `MCP_TOKEN` | token of the MCP server on `/mcp`; without it, the MCP server is switched off | none |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `APP_URL` | sign-in through an OpenID Connect provider, see [Accounts](#accounts); without `OIDC_ISSUER`, no login | none |
+| `HOME_URL` | address of a start page listing your apps (`https://start.example.com`): a home button in the header leads there; without it, no button | none |
 | `BIRTHDAYS_PUBLIC` | with sign-in on, `true` keeps `GET /api/birthdays` readable without a session | off |
 | `GIFTRR_HOST` | hostname (`compose.traefik.yaml`, required there) | none |
 | `TRAEFIK_NETWORK`, `TRAEFIK_ENTRYPOINT` | Traefik's Docker network and entrypoint | `traefik`, `websecure` |

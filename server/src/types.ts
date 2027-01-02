@@ -90,7 +90,7 @@ export const YEARLY_OCCASIONS: YearlyOccasion[] = ['birthday', 'christmas'];
 /** What one plans to spend on a person for an occasion, every year. */
 export type Budget = { personId: number; occasion: YearlyOccasion; amount: number };
 
-export type State = { people: Person[]; gifts: Gift[]; budgets: Budget[]; /** occasions of one's own */ customs: CustomOccasion[]; /** gifts one received */ received: Received[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string; /** who is signed in; `null` when Giftrr runs without sign-in */ me: Me | null; /** the other accounts, to make a gift with them */ accounts: Account[] };
+export type State = { people: Person[]; gifts: Gift[]; budgets: Budget[]; /** occasions of one's own */ customs: CustomOccasion[]; /** gifts one received */ received: Received[]; /** AAAA-MM-JJ, dans le fuseau du serveur */ today: string; ai: boolean; /** code ISO 4217 des prix : « EUR », « USD »… */ currency: string; /** who is signed in; `null` when Giftrr runs without sign-in */ me: Me | null; /** where the home button of the header leads; `null`: no button */ homeHref: string | null; /** the other accounts, to make a gift with them */ accounts: Account[] };
 
 export const DEFAULT_CURRENCY = 'EUR';
 /** Vrai pour un code de devise que l'affichage sait écrire (« EUR », « usd » non : majuscules attendues). */

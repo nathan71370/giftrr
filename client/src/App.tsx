@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { createTheme } from '@azrodorza/inkrr';
-import { LangToggle, ThemeToggle } from '@azrodorza/inkrr/react';
+import { HomeLink, LangToggle, ThemeToggle } from '@azrodorza/inkrr/react';
 import { CurrencyToggle } from './components/CurrencyToggle.tsx';
 import { lang, langStore, t } from './i18n.ts';
 import { useRoute, type Route } from './nav.ts';
@@ -59,6 +59,7 @@ export function App() {
   const rating = useUi((s) => s.rating);
   const budget = useUi((s) => s.budget);
   const custom = useUi((s) => s.custom);
+  const homeHref = useApp((s) => s.homeHref);
   const received = useUi((s) => s.received);
 
   useEffect(() => {
@@ -105,7 +106,7 @@ export function App() {
         <header className="top">
           <h1>{t.titles[route.name]}</h1>
           {route.name === 'person' && <a className="pill" href="#/personnes">{t.everyone}</a>}
-          <div className="top-tools"><CurrencyToggle /><LangToggle lang={langStore} /><ThemeToggle theme={theme} lang={lang} /></div>
+          <div className="top-tools">{homeHref && <HomeLink href={homeHref} lang={lang} />}<CurrencyToggle /><LangToggle lang={langStore} /><ThemeToggle theme={theme} lang={lang} /></div>
         </header>
         <Screen route={route} />
       </main>

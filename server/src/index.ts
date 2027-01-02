@@ -32,6 +32,13 @@ if (!validCurrency(currency)) {
   process.exit(1);
 }
 
+// The home button of the header leaves for this address (a start page listing the apps); none without it.
+const homeHref = env('HOME_URL');
+if (homeHref && !/^https?:\/\//.test(homeHref)) {
+  console.error(`HOME_URL is not an http(s) address: "${homeHref}". Use a full address, for example https://start.example.com.`);
+  process.exit(1);
+}
+
 const db = openDb(join(dataDir, 'giftrr.db'));
 const llmKey = env('LLM_API_KEY');
 const llmProvider = llmKey ? providerOf(llmKey, env('LLM_PROVIDER')) : undefined;
@@ -57,7 +64,7 @@ const signIn: SignIn | undefined = oidc
     }
   : undefined;
 const birthdaysPublic = /^(1|true|yes)$/i.test(env('BIRTHDAYS_PUBLIC') ?? '');
-const app = createApp({ db, staticDir, ideas, timeZone, currency, mcpToken, signIn, birthdaysPublic });
+const app = createApp({ db, staticDir, ideas, timeZone, currency, mcpToken, signIn, birthdaysPublic, homeHref });
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
   console.log(`Giftrr listening on http://0.0.0.0:${info.port} (static: ${staticDir}, data: ${dataDir}, sign-in: ${oidc ? 'OIDC' : 'off'}, AI: ${ideas ? llmProvider : 'off'}, MCP: ${mcpToken ? 'on' : 'off'}, time zone: ${timeZone}, currency: ${currency})`);
